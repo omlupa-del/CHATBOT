@@ -11,6 +11,8 @@ import {
   Loader2,
   AlertCircle,
   ExternalLink,
+  Share2,
+  Check,
 } from "lucide-react";
 import {
   ASSETS,
@@ -227,6 +229,7 @@ export function PresenterStage({
   onShowFull,
 }: PresenterStageProps) {
   const [inputValue, setInputValue] = useState("");
+  const [shareCopied, setShareCopied] = useState(false);
   const [ampLevel, setAmpLevel] = useState(0);
   const [mouthOpen, setMouthOpen] = useState(0);
   const [bars, setBars] = useState<number[]>(() => Array(12).fill(0.08));
@@ -235,6 +238,35 @@ export function PresenterStage({
 
   const currentPresenter = PRESENTERS[persona];
   const contextualGreeting = buildContextualGreeting(persona);
+
+  const handleShareApp = async () => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}`;
+    const shareData = {
+      title: "Vortex ID — Sistema de Asistencia Médica",
+      text: "Conversá en vivo con Vega y Atlas para conocer Vortex ID: auxilio urgente gratuito, ficha médica verificada con PIN y llavero QR.",
+      url: shareUrl,
+    };
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        // User canceled share sheet — stay quiet
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2200);
+    } catch {
+      // Clipboard blocked in restricted context
+    }
+  };
 
   useEffect(() => {
     if (mobileOnly) return;
@@ -382,15 +414,35 @@ export function PresenterStage({
               );
             })()}
 
-            <a
-              href={VORTEX_APP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[#38BDF8]/55 bg-[#0891B2]/20 px-4 text-xs font-semibold whitespace-nowrap text-[#7DD3FC] transition-colors hover:bg-[#0891B2] hover:text-white"
-            >
-              <span>Entrar a Vortex ID</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+            <div className="mt-2.5 flex items-center gap-2">
+              <a
+                href={VORTEX_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-lg border border-[#38BDF8]/55 bg-[#0891B2]/20 px-4 text-xs font-semibold whitespace-nowrap text-[#7DD3FC] transition-colors hover:bg-[#0891B2] hover:text-white"
+              >
+                <span>Entrar a Vortex ID</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+              <button
+                type="button"
+                onClick={handleShareApp}
+                aria-label="Compartir en redes sociales"
+                className="flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#243652] bg-[#101C30] px-3.5 text-xs font-medium whitespace-nowrap text-[#E2E8F0] transition-colors hover:border-[#38BDF8] hover:text-white"
+              >
+                {shareCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[#38BDF8]" />
+                    <span>Copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span>Compartir</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           {errorMsg && (
@@ -665,15 +717,34 @@ export function PresenterStage({
               <p className="text-xs font-medium tracking-wide text-[#38BDF8]">
                 Vortex ID · Sistema de Asistencia Médica
               </p>
-              <a
-                href={VORTEX_APP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E3A5F] bg-[#0B172A] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#67E8F9] transition-colors hover:border-[#06B6D4] hover:bg-[#11243E] hover:text-white"
-              >
-                <span>Entrar a Vortex ID</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+              <div className="flex items-center gap-2">
+                <a
+                  href={VORTEX_APP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E3A5F] bg-[#0B172A] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#67E8F9] transition-colors hover:border-[#06B6D4] hover:bg-[#11243E] hover:text-white"
+                >
+                  <span>Entrar a Vortex ID</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={handleShareApp}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#243652] bg-[#0B172A] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#E2E8F0] transition-colors hover:border-[#38BDF8] hover:text-white"
+                >
+                  {shareCopied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[#38BDF8]" />
+                      <span>Copiado</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="h-3.5 w-3.5" />
+                      <span>Compartir</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
             <h1
               className="mt-2 font-display font-semibold tracking-tight text-white"

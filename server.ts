@@ -8,6 +8,7 @@ import express from "express";
 import { WebSocketServer, WebSocket } from "ws";
 import { GoogleGenAI, LiveServerMessage, Modality } from "@google/genai";
 import {
+  buildLocalFactsReply,
   buildSystemInstruction,
   PERSONA_PROFILES,
   type PersonaId,
@@ -35,6 +36,17 @@ function parsePersona(raw: unknown): PersonaId {
   return raw === "atlas" ? "atlas" : "vega";
 }
 
+function isRateLimitError(err: unknown): boolean {
+  const raw = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    raw.includes("429") ||
+    raw.includes("rate limit") ||
+    raw.includes("rate exceeded") ||
+    raw.includes("resource_exhausted") ||
+    raw.includes("quota")
+  );
+}
+
 function extractErrorMessage(err: unknown): { status: number; message: string } {
   const raw = err instanceof Error ? err.message : String(err);
   if (raw.includes("API_KEY_INVALID") || raw.includes("PERMISSION_DENIED") || raw.includes("403")) {
@@ -44,11 +56,11 @@ function extractErrorMessage(err: unknown): { status: number; message: string } 
         "No se pudo conectar con el servicio de voz. Verifica la clave de API configurada en Settings > Secrets.",
     };
   }
-  if (raw.includes("RESOURCE_EXHAUSTED") || raw.includes("429")) {
+  if (isRateLimitError(err)) {
     return {
       status: 429,
       message:
-        "Se alcanzó el límite temporal de solicitudes de voz. Intenta de nuevo en unos segundos.",
+        "Se alcanzó el límite temporal de solicitudes. Intenta nuevamente en unos segundos.",
     };
   }
   return {
@@ -122,29 +134,57 @@ const demoRequests: Array<{
   createdAt: string;
 }> = [];
 
+// In-memory cache & rate-limit cooldown for /api/chat and /api/tts (preserves quota)
+const chatCache = new Map<string, string>();
+const CHAT_CACHE_MAX = 60;
+let chatCooldownUntil = 0;
+
 // 1. Conversational Q&A via Interactions API (gemini-helium)
 app.post("/api/chat", async (req, res) => {
-  try {
-    const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
-    const persona = parsePersona(req.body?.persona);
-    const history: ChatHistoryTurn[] = Array.isArray(req.body?.history)
-      ? req.body.history
-          .slice(-8)
-          .filter(
-            (t: unknown): t is ChatHistoryTurn =>
-              typeof t === "object" &&
-              t !== null &&
-              ((t as ChatHistoryTurn).role === "user" ||
-                (t as ChatHistoryTurn).role === "assistant") &&
-              typeof (t as ChatHistoryTurn).text === "string"
-          )
-      : [];
+  const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+  const persona = parsePersona(req.body?.persona);
+  const history: ChatHistoryTurn[] = Array.isArray(req.body?.history)
+    ? req.body.history
+        .slice(-8)
+        .filter(
+          (t: unknown): t is ChatHistoryTurn =>
+            typeof t === "object" &&
+            t !== null &&
+            ((t as ChatHistoryTurn).role === "user" ||
+              (t as ChatHistoryTurn).role === "assistant") &&
+            typeof (t as ChatHistoryTurn).text === "string"
+        )
+    : [];
 
-    if (!message) {
-      res.status(400).json({ error: "Escribe o dicta una pregunta para continuar." });
+  if (!message) {
+    res.status(400).json({ error: "Escribe o dicta una pregunta para continuar." });
+    return;
+  }
+
+  const timeGreeting =
+    typeof req.body?.timeGreeting === "string" ? req.body.timeGreeting.trim().slice(0, 40) : "";
+  const occasionTitle =
+    typeof req.body?.occasionTitle === "string" ? req.body.occasionTitle.trim().slice(0, 80) : "";
+  const occasionLine =
+    typeof req.body?.occasionLine === "string" ? req.body.occasionLine.trim().slice(0, 180) : "";
+  const dateContext = timeGreeting ? { timeGreeting, occasionTitle, occasionLine } : undefined;
+
+  const cacheKey = `${persona}:${message.toLowerCase()}`;
+  if (history.length === 0) {
+    const cachedReply = chatCache.get(cacheKey);
+    if (cachedReply) {
+      res.json({ reply: cachedReply, persona });
       return;
     }
+  }
 
+  if (Date.now() < chatCooldownUntil) {
+    const reply = cleanTextForSpeech(buildLocalFactsReply(message, persona, dateContext));
+    res.json({ reply, persona, fallback: "local_facts" });
+    return;
+  }
+
+  try {
     const inputSteps = [
       ...history.map((turn) =>
         turn.role === "user"
@@ -154,21 +194,10 @@ app.post("/api/chat", async (req, res) => {
       { type: "user_input" as const, content: [{ type: "text" as const, text: message }] },
     ];
 
-    const timeGreeting =
-      typeof req.body?.timeGreeting === "string" ? req.body.timeGreeting.trim().slice(0, 40) : "";
-    const occasionTitle =
-      typeof req.body?.occasionTitle === "string" ? req.body.occasionTitle.trim().slice(0, 80) : "";
-    const occasionLine =
-      typeof req.body?.occasionLine === "string" ? req.body.occasionLine.trim().slice(0, 180) : "";
-
     const interaction = await ai.interactions.create({
       model: "gemini-helium",
       input: history.length > 0 ? inputSteps : message,
-      system_instruction: buildSystemInstruction(
-        persona,
-        "chat",
-        timeGreeting ? { timeGreeting, occasionTitle, occasionLine } : undefined
-      ),
+      system_instruction: buildSystemInstruction(persona, "chat", dateContext),
       generation_config: { thinking_level: "low" },
       store: false,
     });
@@ -181,8 +210,23 @@ app.post("/api/chat", async (req, res) => {
       return;
     }
 
+    if (history.length === 0) {
+      if (chatCache.size >= CHAT_CACHE_MAX) {
+        const oldest = chatCache.keys().next().value;
+        if (oldest) chatCache.delete(oldest);
+      }
+      chatCache.set(cacheKey, reply);
+    }
+
     res.json({ reply, persona });
   } catch (err) {
+    if (isRateLimitError(err)) {
+      chatCooldownUntil = Date.now() + 60 * 1000;
+      console.warn("[/api/chat] Límite temporal alcanzado; respondiendo con datos oficiales locales.");
+      const reply = cleanTextForSpeech(buildLocalFactsReply(message, persona, dateContext));
+      res.json({ reply, persona, fallback: "local_facts" });
+      return;
+    }
     console.error("[/api/chat]", err);
     const mapped = extractErrorMessage(err);
     res.status(mapped.status).json({ error: mapped.message });
@@ -193,16 +237,6 @@ app.post("/api/chat", async (req, res) => {
 const ttsCache = new Map<string, { audioBase64: string; mimeType: string; voice: string }>();
 const TTS_CACHE_MAX = 50;
 let ttsCooldownUntil = 0;
-
-function isRateLimitError(err: unknown): boolean {
-  const raw = err instanceof Error ? err.message : String(err);
-  return (
-    raw.includes("429") ||
-    raw.includes("Rate limit") ||
-    raw.includes("RESOURCE_EXHAUSTED") ||
-    raw.includes("rate limit")
-  );
-}
 
 // 2. Neural Spanish Speech Synthesis via Gemini TTS (gemini-3.8-flash-lite-tts)
 app.post("/api/tts", async (req, res) => {

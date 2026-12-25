@@ -119,3 +119,58 @@ ${VORTEX_ID_FACTS}
 
 Si te preguntan algo que no esté detallado en estos datos (como descuentos en comercios específicos o trámites administrativos no confirmados), aclaralo con honestidad e invitá a tocar el botón Entrar a Vortex ID en pantalla o dejar sus datos en el formulario de contacto. Nunca inventes funciones, precios distintos a $3.000 ni datos personales de titulares reales.`;
 }
+
+export function buildLocalFactsReply(
+  question: string,
+  personaId: PersonaId,
+  dateContext?: DateGreetingContext
+): string {
+  const q = question
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  const name = PERSONA_PROFILES[personaId].name;
+
+  const isGreeting =
+    /^(hola|buen dia|buenos dias|buenas tardes|buenas noches|hey|que tal)\b/.test(q) &&
+    q.length < 40;
+  if (isGreeting) {
+    const timePart = dateContext?.timeGreeting ? `¡${dateContext.timeGreeting}! ` : "¡Hola! ";
+    const occasionPart = dateContext?.occasionLine ? `${dateContext.occasionLine} ` : "";
+    return `${timePart}${occasionPart}Soy ${name}, de Vortex ID, tu Sistema de Asistencia Médica con auxilio urgente siempre gratuito y ficha médica protegida con PIN. ¿Qué te gustaría saber?`;
+  }
+
+  if (/(ingres|entr|registr|alta|link|enlace|pagina|app|aplicacion|descarg|instal|unir|sumar|suscrib)/.test(q)) {
+    return `Para ingresar y activar tu ficha en Vortex ID, tocá el botón Entrar a Vortex ID que tenés en pantalla. Funciona desde cualquier celular Android o iPhone: cargás tus datos, los protegés con tu clave PIN y activás tu código QR HD junto con tu llavero físico de regalo.`;
+  }
+
+  if (/(gratis|gratuit|precio|costo|cuota|membresi|3000|3\.000|pag|mercado pago|sostien|valor)/.test(q)) {
+    return `El auxilio urgente en Vortex ID es siempre gratuito para todos: llamadas al 107 y 911, farmacias de turno 24 hs con alertas y el escaneo del QR en emergencias. La membresía de $3.000 pesos por Mercado Pago ayuda a sostener la ficha médica cifrada 24/7, el QR HD, la nube segura, mejoras y soporte cercano, e incluye de regalo el llavero físico QR Vortex ID.`;
+  }
+
+  if (/(identidad|foto|dni|robo|extravio|perdida|id ok)/.test(q)) {
+    return `El Control de Identidad muestra tu fotografía oficial, nombre, DNI y domicilio en la Ficha Médica SOS. Así, quien te socorre confirma que la persona asistida coincide con el titular y verifica que el llavero no pertenezca a otra persona por robo o extravío.`;
+  }
+
+  if (/(validez|verificad|doble respaldo|sangre|sanguineo|donante|incucai|laboratorio|estudio)/.test(q)) {
+    return `La Distinción de Validez Verificada respalda tu grupo sanguíneo con estudio médico y nombre del laboratorio, y tu condición de donante confirmado ante INCUCAI con constancia visible en la ficha. En cualquier transfusión hospitalaria siempre rige la prueba hospitalaria de compatibilidad.`;
+  }
+
+  if (/(pin|clave|seguridad|privac|confidenc|editar|modific)/.test(q)) {
+    return `Tu ficha médica está cifrada y protegida con una clave PIN personal de al menos cuatro caracteres. Solo vos podés cargar, confirmar o actualizar tus datos médicos, alergias, medicación y contactos sin necesidad de cambiar tu llavero físico.`;
+  }
+
+  if (/(viaj|clima|meteo|alerta|comisar|hospital|ruta|ubicacion|gps|farmacia)/.test(q)) {
+    return `El Modo Viajero te acompaña adonde vayas: informa condiciones climáticas y alertas meteorológicas, y ante cualquier desperfecto o emergencia ubica los hospitales, comisarías y farmacias de turno más cercanos según tu ubicación GPS.`;
+  }
+
+  if (/(primeros auxilios|rcp|heimlich|atragant|herida|convulsion)/.test(q)) {
+    return `El sistema incluye guías prácticas de primeros auxilios sobre RCP, maniobra de Heimlich, atención de heridas y qué hacer ante convulsiones. Recordá que ante una emergencia real siempre tenés que llamar primero al 107 o al 911.`;
+  }
+
+  if (/(llavero|qr|bateria|carga|fisico)/.test(q)) {
+    return `El llavero físico Vortex ID SOS lleva tu código QR numerado, no usa baterías y nunca se queda sin carga. Te lo regalamos al sumarte con tu membresía y si alguna vez cambiás tu medicación o teléfonos, lo actualizás desde el botón Entrar a Vortex ID con tu PIN sin cambiar el llavero.`;
+  }
+
+  return `Soy ${name}, de Vortex ID, un Sistema de Asistencia Médica con auxilio urgente gratuito 107 y 911, farmacias de turno 24 hs, Modo Viajero y ficha médica SOS verificada y protegida con PIN. Para ver todo en detalle o activar tu cuenta, tocá el botón Entrar a Vortex ID que tenés en pantalla.`;
+}
