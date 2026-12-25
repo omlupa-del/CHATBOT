@@ -10,6 +10,7 @@ import {
   Lock,
   CheckCircle2,
   ExternalLink,
+  BadgeCheck,
 } from "lucide-react";
 import { ASSETS, PRESENTERS, VORTEX_APP_URL, type PersonaId } from "../types/presenter";
 import type { VoiceAudioEngine } from "../lib/audioEngine";
@@ -302,16 +303,45 @@ export function InteractiveSimulator({
                   </div>
 
                   <div className="space-y-3 p-5 text-sm">
-                    <div className="flex items-baseline justify-between border-b border-[#192840] pb-3">
+                    <div className="flex items-start justify-between gap-4 border-b border-[#192840] pb-3">
                       <div>
-                        <p className="font-display text-lg font-semibold text-white">
-                          {activeProfile.name}
+                        <div className="flex items-center gap-2">
+                          <p className="font-display text-lg font-semibold text-white">
+                            {activeProfile.name}
+                          </p>
+                          <span className="rounded bg-[#083344] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#67E8F9]">
+                            ID OK
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#94A3B8]">
+                          Perfil de ejemplo · {activeProfile.label} · Punta Alta
                         </p>
-                        <p className="text-xs text-[#94A3B8]">Perfil: {activeProfile.label}</p>
                       </div>
-                      <span className="font-mono text-lg font-semibold text-[#FB7185] tabular-nums">
-                        {activeProfile.blood}
-                      </span>
+                      <div className="text-right">
+                        <span className="font-mono text-lg font-semibold text-[#FB7185] tabular-nums">
+                          {activeProfile.blood}
+                        </span>
+                        <p className="font-mono text-[10px] font-medium text-[#7DD3FC]">
+                          VALIDADO
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-[#1E3A5F] bg-[#081526] p-3 text-[11px] leading-relaxed text-[#CBD5E1]">
+                      <span className="font-semibold text-white">Control de Identidad:</span> la
+                      ficha real muestra la foto oficial y DNI del titular para confirmar que no
+                      pertenezca a un tercero por robo o extravío.
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#1E2E47] bg-[#08101E] p-3 text-[11px] sm:grid-cols-2">
+                      <div className="flex items-center gap-1.5 text-[#A5F3FC]">
+                        <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
+                        <span>Grupo {activeProfile.blood} con estudio</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[#A5F3FC]">
+                        <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
+                        <span>Donante INCUCAI confirmado</span>
+                      </div>
                     </div>
 
                     <div className="flex items-start justify-between gap-4">
@@ -350,7 +380,10 @@ export function InteractiveSimulator({
 
                     <div className="flex items-start gap-2 border-t border-[#192840] pt-3 text-xs text-[#B4C0D3]">
                       <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
-                      <span>{activeProfile.instruction}</span>
+                      <span>
+                        {activeProfile.instruction} En transfusión hospitalaria siempre rige la
+                        prueba de compatibilidad del hospital.
+                      </span>
                     </div>
                   </div>
                 </div>

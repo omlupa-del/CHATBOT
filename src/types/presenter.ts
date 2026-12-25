@@ -32,7 +32,7 @@ export const VORTEX_APP_URL = "https://proyectososvortexid.netlify.app";
 export const ASSETS = {
   vortexLogo: "/assets/aistudio/WhatsApp_Image_2026-11-19_at_18.31.07_7af786a3.jpeg",
   vortexKeychain: "/assets/aistudio/LLAVERO_VORTEX_ID_e349ee91.png",
-  vegaPortrait: "/src/assets/images/presenter_virtual_vega_1798159666699.jpg",
+  vegaPortrait: "/src/assets/images/vega_vortex_keychain_1798205446906.jpg",
   atlasPortrait: "/src/assets/images/presenter_android_atlas_1798159667703.jpg",
 } as const;
 
@@ -45,65 +45,73 @@ export const PRESENTERS: Record<PersonaId, PresenterMeta> = {
     imageUrl: ASSETS.vegaPortrait,
     imageClassName: "object-cover object-[50%_20%]",
     greetingText:
-      "Hola, soy Vega. Te presento Vortex ID Punta Alta: nuestra aplicación de emergencias y farmacias de turno con membresía de $3.000 que incluye de regalo el llavero físico con el código QR de tu historia clínica, protegido con tu clave PIN. ¿Qué te gustaría saber?",
+      "Si mañana vos o alguien que querés tuviera una emergencia y no pudiera hablar, ¿quién le diría al médico su grupo sanguíneo, sus alergias o a quién llamar? Para esos segundos que valen una vida nació Vortex ID, un Sistema de Asistencia Médica pensado para cuidar a tu familia en Punta Alta y en cada viaje. El auxilio urgente es siempre gratuito para todos, y cuando elegís sumarte para sostener esta red, te regalamos el llavero QR con tu ficha médica verificada y protegida con tu PIN. Soy Vega, preguntame lo que necesites.",
   },
   atlas: {
     id: "atlas",
     name: "Atlas",
     roleLabel: "Androide",
-    shortDesc: "Especialista enfocado en seguridad con PIN, respuesta SOS y beneficios.",
+    shortDesc: "Especialista enfocado en seguridad con PIN, respuesta SOS y respaldo médico.",
     imageUrl: ASSETS.atlasPortrait,
     imageClassName: "object-cover object-[50%_16%]",
     greetingText:
-      "Hola, soy Atlas. Con la membresía Vortex ID de $3.000 activás tu ficha médica SOS protegida por PIN en la aplicación y recibís de regalo tu llavero QR físico numerado, además de farmacias de turno 24 horas, llamadas al 107 y 911, y aviso GPS por WhatsApp. Preguntame lo que necesites.",
+      "En una emergencia en la calle o en la ruta, cada segundo cuenta y a veces no podemos hablar ni desbloquear el teléfono. Soy Atlas, de Vortex ID: un Sistema de Asistencia Médica que resguarda a tu familia en Punta Alta y en cada viaje con auxilio urgente siempre gratuito. Cuando elegís sumarte para sostener esta red, te regalamos el llavero físico QR vinculado a tu ficha médica verificada y protegida con tu clave PIN. ¿En qué te puedo ayudar?",
   },
 };
 
 export const QUICK_PROMPTS = [
   {
-    label: "Membresía $3.000 y llavero",
-    question: "¿Qué incluye exactamente la membresía de $3.000 y cómo obtengo el llavero físico con el QR de regalo?",
+    label: "Sistema de Asistencia",
+    question: "Contame qué es el Sistema de Asistencia Médica Vortex ID y cómo protege a mi familia en Punta Alta y de viaje.",
   },
   {
-    label: "Seguridad con PIN",
-    question: "¿Cómo funciona la clave PIN en la aplicación para proteger la confidencialidad de mi historia clínica?",
+    label: "Qué es gratis y cómo se sostiene",
+    question: "¿Qué servicios son siempre gratuitos para todos y cómo ayuda la membresía a sostener el sistema y regalar el llavero QR?",
   },
   {
-    label: "Farmacias y emergencias",
-    question: "¿Cómo funcionan las farmacias de turno con geolocalización y voz, y las llamadas al 107 y 911?",
+    label: "Identidad y doble respaldo",
+    question: "¿Cómo funcionan el Control de Identidad con foto y la Distinción de Validez Verificada (grupo sanguíneo y donante INCUCAI)?",
   },
   {
-    label: "GPS y Modo Viajero",
-    question: "¿Qué es el aviso GPS por WhatsApp a familiares y para qué sirve el Modo Viajero?",
+    label: "Modo Viajero y alertas",
+    question: "¿Qué informa el Modo Viajero sobre el clima, alertas meteorológicas, hospitales, comisarías y farmacias según mi ubicación?",
   },
 ];
 
 export const HERO_SPECS = [
-  { value: "$3.000", label: "Membresía con llavero QR de regalo" },
-  { value: "PIN", label: "Confidencialidad y carga segura" },
-  { value: "24 h", label: "Farmacias de turno y guardias" },
-  { value: "107 / 911", label: "Llamadas directas y GPS WhatsApp" },
+  { value: "Gratis", label: "Auxilio 107 / 911 y farmacias de turno" },
+  { value: "24/7", label: "Ficha médica cifrada + QR HD" },
+  { value: "PIN", label: "Confidencialidad bajo tu control" },
+  { value: "$3.000", label: "Aporte que sostiene el sistema + llavero" },
 ];
 
 export const FAQ_ITEMS = [
   {
-    q: "¿Cuánto cuesta la membresía y el llavero QR se paga aparte?",
-    a: "La membresía oficial hoy tiene un valor de $3.000 (suscripción por débito automático con Mercado Pago) y te entregamos de regalo el llavero físico numerado con el código QR vinculado a tu historia clínica.",
+    q: "¿Qué servicios son siempre gratuitos y qué sostiene la membresía de $3.000?",
+    a: "El auxilio urgente es siempre gratuito para todos: llamadas directas al 107 y 911, farmacias de turno 24 hs con alertas y escaneo de tu QR ante cualquier emergencia. Tu cuota de $3.000 sostiene tu ficha médica cifrada 24/7, el QR HD para pantalla bloqueada y llavero, la nube segura, mejoras continuas y soporte local, e incluye de regalo tu llavero físico real Vortex ID SOS.",
+  },
+  {
+    q: "¿Qué es el Control de Identidad con foto oficial en la Ficha Médica SOS?",
+    a: "La ficha principal muestra tu fotografía oficial, nombre, DNI y domicilio (ID OK) para que quien te socorre confirme que la persona asistida coincide con el titular y verifique que el llavero no pertenezca a un tercero por robo o extravío.",
+  },
+  {
+    q: "¿Qué significa la Distinción de Validez Verificada (Doble Respaldo)?",
+    a: "Permite respaldar dos datos críticos con constancia visible en la ficha: tu grupo sanguíneo validado con estudio médico y laboratorio de respaldo (recordando que en transfusión siempre rige la prueba hospitalaria), y tu condición de donante INCUCAI confirmado.",
   },
   {
     q: "¿Cómo protegen la confidencialidad de mis datos médicos en la aplicación?",
-    a: "En la app cargás tus propios datos personales y de salud, los confirmás y los protegés con tu clave PIN personal. De esta forma, solo vos podés editar o actualizar tu ficha médica con total seguridad.",
+    a: "Tu ficha médica cifrada está resguardada con tu clave PIN personal. Solo vos podés cargar, confirmar o modificar tus datos, alergias, medicación y contactos en proyectososvortexid.netlify.app sin necesidad de cambiar tu llavero.",
   },
   {
-    q: "¿Qué funciones trae la aplicación Vortex ID además del QR?",
-    a: "Incluye farmacias de turno en tiempo real en Punta Alta (con geolocalización y lectura por voz), llamadas en un toque al 107, 911, Bomberos Voluntarios y Defensa Civil, guardias 24 hs del Hospital Eva Perón y Naval, aviso GPS por WhatsApp a tu familia y Modo Viajero para todo el país.",
+    q: "¿Qué ofrece el Modo Viajero cuando salgo de Punta Alta?",
+    a: "Te acompaña adonde vayas: informa las condiciones climáticas, las alertas meteorológicas y, ante cualquier desperfecto o emergencia, ubica hospitales, comisarías y farmacias según tu ubicación actual.",
   },
   {
-    q: "¿Necesito cambiar el llavero si cambio de medicación o teléfono?",
-    a: "No. Ingresás a la aplicación con tu clave PIN, actualizás tus datos o contactos y tu llavero físico numerado sigue funcionando al instante con la información renovada.",
+    q: "¿Qué guías de Primeros Auxilios incluye el Sistema de Asistencia Médica?",
+    a: "Cuenta con información práctica sobre RCP, maniobra de Heimlich, atención de heridas y cómo actuar ante convulsiones, pensada para acompañarte mientras llega la ambulancia o llamás al 107 / 911.",
   },
   {
-    q: "¿Dónde ingreso para cargar mis datos y activar mi cuenta?",
-    a: "Directamente desde nuestra aplicación oficial en proyectososvortexid.netlify.app, que además podés instalar en la pantalla de inicio de tu celular Android o iPhone.",
+    q: "¿Dónde ingreso para cargar mis datos y activar mi escudo personal?",
+    a: "Directamente desde nuestra aplicación oficial en proyectososvortexid.netlify.app, que podés instalar en Android y iPhone, generar tu QR HD para la pantalla bloqueada y vincular tu llavero físico de regalo.",
   },
 ];

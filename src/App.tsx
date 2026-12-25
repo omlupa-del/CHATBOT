@@ -36,6 +36,10 @@ export default function App() {
   const [liveInputDraft, setLiveInputDraft] = useState("");
   const [liveOutputDraft, setLiveOutputDraft] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isEmbed] = useState<boolean>(() =>
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("embed") === "1"
+  );
 
   const audioEngineRef = useRef<VoiceAudioEngine | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -510,6 +514,39 @@ export default function App() {
     }
   };
 
+  if (isEmbed) {
+    return (
+      <div className="min-h-screen bg-[#060B14] text-[#F1F5F9]">
+        <main className="py-2">
+          <PresenterStage
+            persona={persona}
+            onSelectPersona={handleSelectPersona}
+            voiceState={voiceState}
+            liveActive={liveActive}
+            muted={muted}
+            onToggleMute={handleToggleMute}
+            onToggleLive={handleToggleLive}
+            onPlayWelcome={handlePlayWelcome}
+            onStopSpeech={handleStopSpeech}
+            onAskQuestion={handleAskQuestion}
+            onRecordPushToTalk={handleRecordPushToTalk}
+            onClearHistory={() => {
+              setMessages([]);
+              setLiveInputDraft("");
+              setLiveOutputDraft("");
+            }}
+            messages={messages}
+            liveInputDraft={liveInputDraft}
+            liveOutputDraft={liveOutputDraft}
+            errorMsg={errorMsg}
+            onDismissError={() => setErrorMsg(null)}
+            audioEngineRef={audioEngineRef}
+          />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#060B14] text-[#F1F5F9]">
       {/* Strict 3-Zone Top Bar Contract */}
@@ -612,7 +649,7 @@ export default function App() {
               Vortex <span className="text-[#22D3EE]">ID</span>
             </span>
             <span className="text-xs text-[#94A3B8]">
-              Punta Alta · Membresía $3.000 con llavero QR de regalo
+              Punta Alta · Sistema de Asistencia Médica
             </span>
           </div>
           <nav className="flex flex-wrap items-center gap-6 text-xs text-[#94A3B8]">
@@ -634,7 +671,7 @@ export default function App() {
               rel="noopener noreferrer"
               className="text-[#7DD3FC] hover:text-white"
             >
-              Abrir App
+              Ir al sistema
             </a>
           </nav>
         </div>

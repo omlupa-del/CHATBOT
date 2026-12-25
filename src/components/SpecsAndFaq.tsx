@@ -8,16 +8,17 @@ interface SpecsAndFaqProps {
 }
 
 const SPEC_ROWS = [
+  { label: "Auxilio 107 / 911 y farmacias", value: "Siempre gratuito para todos" },
   { label: "Membresía oficial hoy", value: "$3.000 (Mercado Pago)" },
-  { label: "Llavero físico QR numerado", value: "Incluido de regalo" },
-  { label: "Historia clínica digital", value: "Editable desde la app" },
+  { label: "Llavero físico real QR", value: "Obsequio con tu alta" },
+  { label: "Ficha médica SOS", value: "Cifrada · Disponible 24/7" },
+  { label: "Código QR HD", value: "Pantalla bloqueada y llavero" },
+  { label: "Control de Identidad", value: "Foto oficial y DNI (ID OK)" },
+  { label: "Validez Verificada", value: "Estudio sanguíneo + INCUCAI" },
   { label: "Confidencialidad", value: "Protegida con clave PIN" },
-  { label: "Farmacias de turno", value: "Punta Alta · GPS y voz" },
-  { label: "Llamadas rápidas", value: "107 · 911 · Bomberos · Def. Civil" },
-  { label: "Hospitales y guardias", value: "Eva Perón · Naval · CAPS" },
-  { label: "Aviso a familiares", value: "Ubicación GPS por WhatsApp" },
-  { label: "Cobertura fuera de ciudad", value: "Modo Viajero nacional" },
-  { label: "Energía del llavero", value: "No requiere batería ni app para leer QR" },
+  { label: "Nube y soporte", value: "Nube segura y soporte local" },
+  { label: "Primeros Auxilios", value: "RCP · Heimlich · Heridas · Convulsiones" },
+  { label: "Modo Viajero", value: "Clima, alertas y servicios por GPS" },
 ];
 
 export function SpecsAndFaq({ persona, onListenFaq }: SpecsAndFaqProps) {

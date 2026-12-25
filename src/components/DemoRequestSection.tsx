@@ -55,7 +55,7 @@ export function DemoRequestSection() {
       <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5">
-            <p className="text-xs font-medium text-[#38BDF8]">Activación y consultas</p>
+            <p className="text-xs font-medium text-[#38BDF8]">Sumate a la red que cuida vidas</p>
             <h2
               className="mt-2 font-display font-semibold tracking-tight text-white"
               style={{
@@ -64,11 +64,12 @@ export function DemoRequestSection() {
                 textWrap: "balance",
               }}
             >
-              Activá tu membresía de $3.000 y recibí tu llavero QR de regalo
+              Protegé a los que más querés y sostené este sistema
             </h2>
             <p className="mt-3 max-w-[44ch] text-sm leading-relaxed text-[#94A3B8]">
-              Podés cargar tus datos ahora mismo en la aplicación oficial o dejarnos tu consulta
-              para planes familiares, empresas o distribuidores.
+              El auxilio urgente siempre es gratuito. Si querés sumar tu escudo personal —con ficha
+              médica cifrada 24/7 y llavero físico QR de regalo— podés ingresar directo al sistema o
+              escribirnos para familias, empresas y distribuidores.
             </p>
             <a
               href="https://proyectososvortexid.netlify.app"
@@ -76,7 +77,7 @@ export function DemoRequestSection() {
               rel="noopener noreferrer"
               className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#38BDF8]/60 bg-[#0891B2]/15 px-5 py-2.5 text-sm font-medium text-[#7DD3FC] transition-colors hover:bg-[#0891B2] hover:text-white"
             >
-              Ir a proyectososvortexid.netlify.app
+              Entrar al Sistema de Asistencia
             </a>
           </div>
 

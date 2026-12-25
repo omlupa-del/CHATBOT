@@ -69,6 +69,27 @@ function cleanTextForSpeech(input: string): string {
 }
 
 const app = express();
+const ALLOWED_ORIGINS = new Set([
+  "https://proyectososvortexid.netlify.app",
+  "http://localhost:3000",
+  "http://localhost:5173",
+]);
+
+app.use("/api", (req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  }
+  if (req.method === "OPTIONS") {
+    res.sendStatus(204);
+    return;
+  }
+  next();
+});
+
 app.use(express.json({ limit: "15mb" }));
 
 interface ChatHistoryTurn {
@@ -384,7 +405,7 @@ wss.on("connection", (clientWs: WebSocket, req) => {
       }
       // Greet the user naturally when live session opens
       session.sendRealtimeInput({
-        text: `Saluda brevemente en español como ${profile.name} (${profile.roleLabel}), da una bienvenida cálida de 1 o 2 oraciones presentando Vortex ID Punta Alta: membresía de 3.000 pesos con el llavero físico QR de tu historia clínica de regalo y seguridad por clave PIN, y pide al usuario que haga su pregunta por voz.`,
+        text: `Saluda en español como ${profile.name} (${profile.roleLabel}) usando esta apertura de alto impacto: "Si mañana vos o alguien que querés tuviera una emergencia y no pudiera hablar, ¿quién le diría al médico su grupo sanguíneo, sus alergias o a quién llamar? Para esos segundos nació Vortex ID, un Sistema de Asistencia Médica con auxilio urgente gratuito, ficha médica verificada y llavero QR de regalo para quienes sostienen la red." Luego invita brevemente a hacer una pregunta por voz.`,
       });
       return session;
     })

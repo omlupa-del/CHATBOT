@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { PersonaId, VoiceState } from "../types/presenter";
+import { ASSETS, type PersonaId, type VoiceState } from "../types/presenter";
 
 interface AnimatedPresenterProps {
   persona: PersonaId;
@@ -63,17 +63,17 @@ export function AnimatedPresenter({
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const breatheY = Math.sin(phase * 1.4) * 2.5;
-  const idleTilt = Math.sin(phase * 0.75) * 1.1;
-  const speakNod = isSpeaking ? Math.sin(phase * 5.8) * ampLevel * 4.2 : 0;
-  const speakTilt = isSpeaking ? Math.sin(phase * 2.6) * ampLevel * 2.4 : 0;
+  const breatheY = Math.sin(phase * 1.45) * 2.8;
+  const idleTilt = Math.sin(phase * 0.78) * 1.3;
+  const speakNod = isSpeaking ? Math.sin(phase * 6.2) * (1.5 + ampLevel * 5.2) : 0;
+  const speakTilt = isSpeaking ? Math.sin(phase * 2.8) * (0.8 + ampLevel * 3.0) : 0;
   const headTransform = `translate(0, ${(breatheY + speakNod).toFixed(2)}) rotate(${(idleTilt + speakTilt).toFixed(2)} 200 285)`;
   const eyeScaleY = Math.max(0.08, 1 - blink * 0.92);
-  const browLift = isSpeaking ? mouthOpen * 4.5 : isListening ? 3.5 : 0;
+  const browLift = isSpeaking ? mouthOpen * 5.2 : isListening ? 3.5 : 0;
 
   if (persona === "atlas") {
-    const jawDrop = mouthOpen * 5.5;
-    const glowStrength = isSpeaking ? 0.45 + mouthOpen * 0.55 : isListening ? 0.45 : 0.22;
+    const jawDrop = isSpeaking ? 1.5 + mouthOpen * 9.5 : 0;
+    const glowStrength = isSpeaking ? 0.55 + mouthOpen * 0.45 : isListening ? 0.5 : 0.24;
 
     return (
       <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_38%,#142844_0%,#0B1628_58%,#060B14_100%)]">
@@ -223,13 +223,14 @@ export function AnimatedPresenter({
               strokeWidth="1.4"
               opacity="0.65"
             />
-            {/* Chin articulate plate moves subtly downward when speaking */}
+            {/* Chin articulate plate moves clearly downward when speaking */}
             <g transform={`translate(0, ${jawDrop.toFixed(2)})`}>
               <path
-                d="M150 248 Q200 278 250 248 L244 266 Q200 292 156 266 Z"
+                d="M148 248 Q200 278 252 248 L244 268 Q200 294 156 268 Z"
                 fill="#CBD5E1"
-                stroke="#64748B"
-                strokeWidth="1"
+                stroke={isSpeaking ? "#38BDF8" : "#64748B"}
+                strokeOpacity={isSpeaking ? 0.55 + mouthOpen * 0.45 : 1}
+                strokeWidth="1.2"
               />
             </g>
 
@@ -279,51 +280,103 @@ export function AnimatedPresenter({
             </g>
 
             {/* Real-time Audio-Reactive Speech Mouth Array inside Visor */}
-            <g transform="translate(200, 224)">
-              {isSpeaking || mouthOpen > 0.04 ? (
-                <g filter="url(#cyanGlow)">
-                  {[-36, -24, -12, 0, 12, 24, 36].map((x, idx) => {
-                    const barIdx = Math.min(bars.length - 1, idx + 2);
-                    const centerBoost = 1 - Math.abs(idx - 3) * 0.14;
-                    const h = Math.max(
-                      3.5,
-                      (mouthOpen * 16 + (bars[barIdx] ?? 0) * 18) * centerBoost
-                    );
-                    return (
-                      <rect
-                        key={x}
-                        x={x - 3.5}
-                        y={-h / 2}
-                        width="7"
-                        height={h}
-                        rx="3.5"
-                        fill="url(#atlasCyan)"
-                      />
-                    );
-                  })}
+            <g transform="translate(200, 222)">
+              {isSpeaking || mouthOpen > 0.03 ? (
+                <g>
+                  {/* Dark recessed mouth cavity that expands as Atlas speaks */}
+                  <rect
+                    x="-46"
+                    y={-(8 + mouthOpen * 13)}
+                    width="92"
+                    height={16 + mouthOpen * 26}
+                    rx="10"
+                    fill="#030914"
+                    stroke="#38BDF8"
+                    strokeOpacity={0.35 + mouthOpen * 0.5}
+                    strokeWidth="1.4"
+                  />
+                  <g filter="url(#cyanGlow)">
+                    {[-36, -24, -12, 0, 12, 24, 36].map((x, idx) => {
+                      const barIdx = Math.min(bars.length - 1, idx + 2);
+                      const centerBoost = 1 - Math.abs(idx - 3) * 0.12;
+                      const wave = Math.sin(phase * 14 + idx * 1.15) * 0.5 + 0.5;
+                      const h = Math.max(
+                        5,
+                        (mouthOpen * 22 + (bars[barIdx] ?? 0) * 18 + wave * mouthOpen * 8) *
+                          centerBoost
+                      );
+                      return (
+                        <rect
+                          key={x}
+                          x={x - 3.8}
+                          y={-h / 2}
+                          width="7.6"
+                          height={h}
+                          rx="3.8"
+                          fill="url(#atlasCyan)"
+                        />
+                      );
+                    })}
+                  </g>
                 </g>
               ) : isListening ? (
                 <path
-                  d="M-32 0 Q0 7 32 0"
+                  d="M-34 0 Q0 8 34 0"
                   fill="none"
                   stroke="#38BDF8"
-                  strokeWidth="3.5"
+                  strokeWidth="3.8"
                   strokeLinecap="round"
                   filter="url(#cyanGlow)"
                 />
               ) : (
                 <path
-                  d="M-28 -1 Q0 9 28 -1"
+                  d="M-30 -1 Q0 10 30 -1"
                   fill="none"
                   stroke="#38BDF8"
-                  strokeWidth="3"
+                  strokeWidth="3.2"
                   strokeLinecap="round"
-                  opacity="0.72"
+                  opacity="0.78"
                 />
               )}
             </g>
           </g>
         </svg>
+
+        {/* Official Vortex ID Logo Plaque (top-left) */}
+        <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-2 rounded-lg border border-[#1E3A5F]/90 bg-[#060B14]/82 p-1.5 pr-2.5 backdrop-blur-sm">
+          <img
+            src={ASSETS.vortexLogo}
+            alt="Logo oficial Vortex ID"
+            referrerPolicy="no-referrer"
+            className="h-8 w-8 rounded-md object-cover"
+          />
+          <div className="leading-tight">
+            <p className="font-display text-[11px] font-semibold tracking-wide text-white">
+              VORTEX <span className="text-[#38BDF8]">ID</span>
+            </p>
+            <p className="text-[9px] text-[#94A3B8]">SOS · QR</p>
+          </div>
+        </div>
+
+        {/* Real Vortex ID QR Keychain presented beside Atlas with gentle float & speech glow */}
+        <div
+          className="pointer-events-none absolute right-3 bottom-[82px] z-10 w-[86px] overflow-hidden rounded-xl border border-[#38BDF8]/45 bg-[#060B14]/90 p-1 shadow-[0_8px_24px_rgba(6,182,212,0.22)] will-change-transform sm:w-[96px]"
+          style={{
+            transform: `translate3d(0, ${(Math.sin(phase * 1.45) * 3.5).toFixed(2)}px, 0) rotate(${(Math.sin(phase * 0.9) * 1.8).toFixed(2)}deg) scale(${(1 + (isSpeaking ? ampLevel * 0.05 : 0)).toFixed(3)})`,
+            boxShadow: isSpeaking
+              ? `0 8px 28px rgba(56, 189, 248, ${(0.28 + ampLevel * 0.42).toFixed(2)})`
+              : "0 8px 22px rgba(6, 182, 212, 0.18)",
+          }}
+        >
+          <div className="aspect-[3/4.2] w-full overflow-hidden rounded-lg bg-[#050A12]">
+            <img
+              src={ASSETS.vortexKeychain}
+              alt="Llavero físico Vortex ID con código QR SOS"
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover object-left"
+            />
+          </div>
+        </div>
       </div>
     );
   }
@@ -550,6 +603,42 @@ export function AnimatedPresenter({
           </g>
         </g>
       </svg>
+
+      {/* Official Vortex ID Logo Plaque (top-left) */}
+      <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-2 rounded-lg border border-[#1E3A5F]/90 bg-[#060B14]/82 p-1.5 pr-2.5 backdrop-blur-sm">
+        <img
+          src={ASSETS.vortexLogo}
+          alt="Logo oficial Vortex ID"
+          referrerPolicy="no-referrer"
+          className="h-8 w-8 rounded-md object-cover"
+        />
+        <div className="leading-tight">
+          <p className="font-display text-[11px] font-semibold tracking-wide text-white">
+            VORTEX <span className="text-[#38BDF8]">ID</span>
+          </p>
+          <p className="text-[9px] text-[#94A3B8]">SOS · QR</p>
+        </div>
+      </div>
+
+      {/* Real Vortex ID QR Keychain held/presented beside Vega with gentle float & speech glow */}
+      <div
+        className="pointer-events-none absolute right-3 bottom-[82px] z-10 w-[86px] overflow-hidden rounded-xl border border-[#38BDF8]/45 bg-[#060B14]/90 p-1 shadow-[0_8px_24px_rgba(6,182,212,0.22)] will-change-transform sm:w-[96px]"
+        style={{
+          transform: `translate3d(0, ${(Math.sin(phase * 1.45) * 3.5).toFixed(2)}px, 0) rotate(${(Math.sin(phase * 0.9) * 1.8).toFixed(2)}deg) scale(${(1 + (isSpeaking ? ampLevel * 0.05 : 0)).toFixed(3)})`,
+          boxShadow: isSpeaking
+            ? `0 8px 28px rgba(56, 189, 248, ${(0.28 + ampLevel * 0.42).toFixed(2)})`
+            : "0 8px 22px rgba(6, 182, 212, 0.18)",
+        }}
+      >
+        <div className="aspect-[3/4.2] w-full overflow-hidden rounded-lg bg-[#050A12]">
+          <img
+            src={ASSETS.vortexKeychain}
+            alt="Llavero físico Vortex ID con código QR SOS"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover object-left"
+          />
+        </div>
+      </div>
     </div>
   );
 }

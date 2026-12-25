@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Lock,
   ExternalLink,
+  CheckCircle2,
 } from "lucide-react";
 import { ASSETS, PRESENTERS, VORTEX_APP_URL, type PersonaId } from "../types/presenter";
 
@@ -19,40 +20,52 @@ interface BenefitsGridProps {
 const PILLARS = [
   {
     index: "01",
-    title: "Salud e Historia Clínica QR",
+    title: "Ficha Médica SOS y Doble Respaldo",
     icon: HeartPulse,
     accentClass: "text-[#FB7185]",
-    desc: "Tu foto, grupo sanguíneo, alergias, medicación habitual y datos de auxilio listos en segundos al escanear tu llavero QR numerado.",
+    desc: "Control de identidad con foto y DNI, grupo sanguíneo validado con estudio de laboratorio y constancia de donante INCUCAI confirmado.",
     prompt:
-      "¿Qué datos de mi historia clínica se cargan en la ficha médica SOS de Vortex ID y por qué es vital tenerla en el llavero QR?",
+      "¿Cómo funcionan el Control de Identidad con foto y la Distinción de Validez Verificada (grupo sanguíneo validado y donante INCUCAI) en la Ficha Médica SOS?",
   },
   {
     index: "02",
-    title: "Ubicación y Farmacias 24h",
+    title: "Farmacias 24h y Alertas",
     icon: MapPin,
     accentClass: "text-[#38BDF8]",
-    desc: "Farmacias de turno en Punta Alta con geolocalización en vivo y lectura por voz, más aviso GPS por WhatsApp a tus familiares.",
+    desc: "Farmacias de turno en Punta Alta con geolocalización en vivo, lectura por voz y alertas, más aviso GPS por WhatsApp a tus familiares.",
     prompt:
       "Contame cómo funcionan las farmacias de turno con geolocalización y voz en Punta Alta, y cómo envío mi ubicación GPS por WhatsApp.",
   },
   {
     index: "03",
-    title: "Contacto y 107 / 911",
+    title: "107 / 911 y Primeros Auxilios",
     icon: PhoneCall,
     accentClass: "text-[#38BDF8]",
-    desc: "Llamadas en un toque al 107 (Ambulancia), 911 (Policía), Bomberos Voluntarios, Defensa Civil y a tus contactos familiares.",
+    desc: "Llamadas gratuitas en un toque al 107, 911, Bomberos y Defensa Civil, más guías de RCP, maniobra de Heimlich, heridas y convulsiones.",
     prompt:
-      "¿Qué teléfonos de emergencia y hospitales puedo contactar directamente en un toque desde la app Vortex ID?",
+      "¿Qué servicios de auxilio urgente son siempre gratuitos y qué guías de Primeros Auxilios (RCP, Heimlich, heridas y convulsiones) incluye Vortex ID?",
   },
   {
     index: "04",
-    title: "Seguridad PIN y Modo Viajero",
+    title: "QR HD, PIN y Modo Viajero",
     icon: ShieldCheck,
     accentClass: "text-[#38BDF8]",
-    desc: "Cargás y confirmás tus datos con tu propia clave PIN confidencial. Cuando salís de viaje, accedés a guardias y farmacias de todo el país.",
+    desc: "QR HD para pantalla bloqueada y llavero, PIN personal y Modo Viajero con clima, alertas meteorológicas, hospitales, comisarías y farmacias por GPS.",
     prompt:
-      "Explícame cómo protege mi privacidad la clave PIN en Vortex ID y para qué sirve el Modo Viajero cuando salgo de Punta Alta.",
+      "Explicame cómo protege mi privacidad la clave PIN, qué es el QR HD y qué informa el Modo Viajero sobre clima, alertas meteorológicas, hospitales, comisarías y farmacias.",
   },
+];
+
+const FREE_FOR_ALL = [
+  "Llamadas directas al 107 y 911",
+  "Farmacias de turno 24 hs y alertas",
+  "Escaneo de tu QR ante cualquier emergencia",
+];
+
+const MEMBERSHIP_SUSTAINS = [
+  "Tu ficha médica cifrada disponible 24/7",
+  "QR HD para pantalla bloqueada y llavero",
+  "Nube segura, mejoras y soporte local",
 ];
 
 export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) {
@@ -67,7 +80,7 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
       <div className="flex flex-col justify-between gap-4 border-b border-[#1E2E47] pb-8 md:flex-row md:items-end">
         <div className="max-w-2xl">
           <p className="text-xs font-medium text-[#38BDF8]">
-            Vortex ID · Punta Alta · Membresía Oficial
+            Vortex ID · Punta Alta · Sistema de Asistencia Médica
           </p>
           <h2
             className="mt-2 font-display font-semibold tracking-tight text-white"
@@ -77,7 +90,7 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
               textWrap: "balance",
             }}
           >
-            Membresía de $3.000 con llavero QR de regalo
+            El auxilio urgente siempre es gratuito
           </h2>
         </div>
         <a
@@ -86,7 +99,7 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
           rel="noopener noreferrer"
           className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-lg border border-[#38BDF8]/50 bg-[#0891B2]/15 px-4 py-2 text-xs font-semibold whitespace-nowrap text-[#7DD3FC] transition-colors hover:bg-[#0891B2] hover:text-white"
         >
-          <span>Abrir aplicación oficial</span>
+          <span>Ingresar al sistema</span>
           <ExternalLink className="h-3.5 w-3.5" />
         </a>
       </div>
@@ -112,15 +125,15 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
           <div className="flex flex-1 flex-col justify-between gap-4 p-6 sm:flex-row sm:items-end sm:p-7">
             <div>
               <p className="font-mono text-xs font-medium text-[#38BDF8] tabular-nums">
-                Incluido de regalo con tu membresía de $3.000
+                Obsequio para quienes sostienen el sistema
               </p>
               <h3 className="mt-1 font-display text-xl font-semibold tracking-tight text-white">
-                Llavero físico numerado con el QR de tu historia clínica
+                Llevá tu escudo personal siempre con vos
               </h3>
               <p className="mt-2 max-w-[56ch] text-sm leading-relaxed text-[#B4C0D3]">
-                Suscribite por Mercado Pago, cargá tus datos médicos en la app, confirmalos con tu
-                clave PIN y vinculamos tu llavero físico numerado para que siempre tengas tu ficha
-                SOS a mano sin depender de batería.
+                Tu apoyo mantiene vivo este Sistema de Asistencia Médica para toda la ciudad. Como
+                agradecimiento por tu alta, te obsequiamos el llavero físico real Vortex ID SOS con
+                el código QR de tu ficha clínica para tus llaves, mochila o bolso.
               </p>
             </div>
             <button
@@ -185,6 +198,62 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
         </article>
       </div>
 
+      {/* Compromiso Comunitario · Transparencia */}
+      <div className="mt-6 rounded-2xl border border-[#1E2E47] bg-[#08101E] p-6 sm:p-8">
+        <div className="flex flex-col justify-between gap-2 border-b border-[#192840] pb-5 md:flex-row md:items-end">
+          <div>
+            <p className="text-xs font-medium text-[#38BDF8]">
+              Compromiso Comunitario · Transparencia
+            </p>
+            <h3 className="mt-1 font-display text-xl font-semibold tracking-tight text-white sm:text-2xl">
+              El auxilio urgente es siempre gratuito · Tu cuota sostiene tu escudo personal
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              onAskAboutBenefit(
+                "Explicame el Compromiso Comunitario de Vortex ID: qué es siempre gratuito para todos y qué sostiene la membresía de $3.000."
+              )
+            }
+            className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs font-medium text-[#38BDF8] transition-colors hover:text-[#7DD3FC]"
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            <span>Escuchar explicación</span>
+          </button>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-2">
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-[#7DD3FC] uppercase">
+              Siempre gratuito para todos
+            </p>
+            <ul className="mt-3 space-y-2.5">
+              {FREE_FOR_ALL.map((item) => (
+                <li key={item} className="flex items-start gap-2.5 text-sm text-[#E2E8F0]">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#38BDF8]" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="md:border-l md:border-[#1E2E47] md:pl-8">
+            <p className="text-xs font-semibold tracking-wide text-[#FECDD3] uppercase">
+              Qué sostiene tu membresía ($3.000)
+            </p>
+            <ul className="mt-3 space-y-2.5">
+              {MEMBERSHIP_SUSTAINS.map((item) => (
+                <li key={item} className="flex items-start gap-2.5 text-sm text-[#E2E8F0]">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#FB7185]" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+
       {/* 4 Real App Pillars */}
       <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {PILLARS.map((pillar) => {
@@ -236,9 +305,10 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
           </p>
         </div>
         <div className="sm:border-l sm:border-[#1E2E47] sm:pl-6">
-          <p className="text-xs font-medium text-[#38BDF8]">App instalable</p>
+          <p className="text-xs font-medium text-[#38BDF8]">Modo Viajero y alertas</p>
           <p className="mt-1.5 text-sm leading-relaxed text-[#B4C0D3]">
-            Funciona en Android y iPhone desde{" "}
+            Adonde vayas informa clima, alertas meteorológicas y hospitales, comisarías y farmacias
+            según tu ubicación. Disponible en{" "}
             <a
               href={VORTEX_APP_URL}
               target="_blank"

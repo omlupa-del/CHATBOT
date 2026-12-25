@@ -79,6 +79,7 @@ export function PresenterStage({
   const [ampLevel, setAmpLevel] = useState(0);
   const [mouthOpen, setMouthOpen] = useState(0);
   const [bars, setBars] = useState<number[]>(() => Array(12).fill(0.08));
+  const [photoMotion, setPhotoMotion] = useState({ y: 0, rot: 0, scale: 1 });
   const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
   const mouthSmoothRef = useRef(0);
@@ -94,6 +95,7 @@ export function PresenterStage({
     let rafId = 0;
     const tick = () => {
       const engine = audioEngineRef.current;
+      const nowSec = performance.now() * 0.001;
       if (engine && (voiceState === "speaking" || engine.hasActiveAudio())) {
         const sample = engine.getAmplitude();
         const t = performance.now();
@@ -106,6 +108,14 @@ export function PresenterStage({
         setAmpLevel(sample.level);
         setMouthOpen(mouthSmoothRef.current);
         setBars(sample.bars);
+
+        if (viewMode === "photo") {
+          setPhotoMotion({
+            y: Math.sin(nowSec * 5.2) * (1.8 + sample.level * 4.5) - sample.level * 3,
+            rot: Math.sin(nowSec * 2.4) * (0.45 + sample.level * 1.45),
+            scale: 1.03 + sample.level * 0.045,
+          });
+        }
       } else if (voiceState === "listening" || voiceState === "recording") {
         const t = performance.now() / 220;
         mouthSmoothRef.current *= 0.72;
@@ -117,17 +127,31 @@ export function PresenterStage({
             return Math.max(0.08, 0.1 + centerWeight * (0.14 + Math.sin(t + idx * 0.7) * 0.09));
           })
         );
+        if (viewMode === "photo") {
+          setPhotoMotion({
+            y: Math.sin(nowSec * 1.8) * 2.2,
+            rot: Math.sin(nowSec * 1.0) * 0.55,
+            scale: 1.028 + Math.sin(nowSec * 2.4) * 0.008,
+          });
+        }
       } else {
         mouthSmoothRef.current = mouthSmoothRef.current > 0.01 ? mouthSmoothRef.current * 0.7 : 0;
         setAmpLevel(0);
         setMouthOpen(mouthSmoothRef.current);
         setBars((prev) => (prev.some((v) => v > 0.09) ? Array(12).fill(0.08) : prev));
+        if (viewMode === "photo") {
+          setPhotoMotion({
+            y: Math.sin(nowSec * 1.2) * 2.0,
+            rot: Math.sin(nowSec * 0.65) * 0.35,
+            scale: 1.018 + Math.sin(nowSec * 1.2) * 0.006,
+          });
+        }
       }
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [voiceState, audioEngineRef]);
+  }, [voiceState, viewMode, audioEngineRef]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,11 +217,7 @@ export function PresenterStage({
                   bars={bars}
                 />
               ) : !imgFailed[currentPresenter.id] ? (
-                <div
-                  className={`h-full w-full ${
-                    voiceState === "idle" ? "presenter-idle" : ""
-                  }`}
-                >
+                <div className="relative h-full w-full overflow-hidden bg-[#060B14]">
                   <img
                     key={currentPresenter.id}
                     src={currentPresenter.imageUrl}
@@ -206,15 +226,36 @@ export function PresenterStage({
                     onError={() =>
                       setImgFailed((prev) => ({ ...prev, [currentPresenter.id]: true }))
                     }
-                    className={`h-full w-full select-none object-cover transition-transform duration-150 ease-out will-change-transform ${
-                      persona === "vega" ? "object-[50%_20%]" : "object-[50%_16%]"
+                    className={`h-full w-full select-none object-cover will-change-transform ${
+                      persona === "vega" ? "object-[50%_58%]" : "object-[50%_20%]"
                     }`}
                     style={{
-                      transform: isSpeaking
-                        ? `scale(${1.012 + ampLevel * 0.02}) translateY(${-ampLevel * 2}px)`
-                        : "scale(1)",
+                      transform: `translate3d(0, ${photoMotion.y.toFixed(2)}px, 0) scale(${photoMotion.scale.toFixed(4)}) rotate(${photoMotion.rot.toFixed(2)}deg)`,
+                      transformOrigin: persona === "vega" ? "50% 42%" : "50% 38%",
+                      filter: isSpeaking
+                        ? `brightness(${(1.02 + ampLevel * 0.08).toFixed(3)}) saturate(${(1.03 + ampLevel * 0.08).toFixed(3)})`
+                        : undefined,
                     }}
                   />
+
+                  {/* Audio-reactive studio rim aura synced to real speech energy (no face slicing) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 transition-opacity duration-100"
+                    style={{
+                      opacity: isSpeaking ? 0.25 + ampLevel * 0.65 : 0,
+                      boxShadow: "inset 0 0 80px rgba(6, 182, 212, 0.55)",
+                      background:
+                        "radial-gradient(ellipse at 50% 85%, rgba(56,189,248,0.22) 0%, transparent 55%)",
+                    }}
+                  />
+
+                  {/* Subtle honest hint in photo mode */}
+                  <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-md border border-[#1E2E47]/90 bg-[#060B14]/75 px-2 py-1 text-[10px] font-medium text-[#CBD5E1] backdrop-blur-sm">
+                    {isSpeaking
+                      ? "Movimiento reactivo · Usa «Animado» para labios"
+                      : "Usa «Animado» para movimiento labial"}
+                  </span>
                 </div>
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center bg-[#0D1728] p-8 text-center">
@@ -242,7 +283,7 @@ export function PresenterStage({
               />
 
               {/* Measured dark contrast scrim for legible identity & waveform */}
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#060B14]/92 via-[#060B14]/55 to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#060B14]/90 via-[#060B14]/45 to-transparent" />
 
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-white">
                 <div className="min-w-0">
@@ -374,7 +415,7 @@ export function PresenterStage({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs font-medium tracking-wide text-[#38BDF8]">
-                Vortex ID · Punta Alta · App + llavero QR de regalo
+                Vortex ID · Punta Alta · Sistema de Asistencia Médica
               </p>
               <a
                 href={VORTEX_APP_URL}
@@ -382,7 +423,7 @@ export function PresenterStage({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E3A5F] bg-[#0B172A] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#67E8F9] transition-colors hover:border-[#06B6D4] hover:bg-[#11243E] hover:text-white"
               >
-                <span>Abrir app oficial</span>
+                <span>Entrar al sistema</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>
@@ -394,12 +435,13 @@ export function PresenterStage({
                 textWrap: "balance",
               }}
             >
-              Tu historia clínica QR siempre a mano
+              Tu vida protegida a un solo escaneo
             </h1>
             <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed tracking-wide text-[#B4C0D3]">
-              Conversa con {currentPresenter.name} sobre la membresía de $3.000 que incluye el
-              llavero QR numerado de regalo, tus datos protegidos con PIN personal, farmacias de
-              turno, emergencias 107 / 911 y Modo Viajero.
+              Conversa con {currentPresenter.name} y descubre un Sistema de Asistencia Médica
+              pensado para vos y tu familia: auxilio urgente siempre gratuito, historia clínica QR
+              protegida con PIN, alertas climáticas en viaje y tu llavero físico de regalo al
+              ayudar a sostener esta red.
             </p>
           </div>
 
