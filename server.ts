@@ -384,7 +384,7 @@ wss.on("connection", (clientWs: WebSocket, req) => {
       }
       // Greet the user naturally when live session opens
       session.sendRealtimeInput({
-        text: `Saluda brevemente en español como ${profile.name} (${profile.roleLabel}), da una bienvenida cálida de 1 o 2 oraciones presentando Vortex ID, el llavero inteligente con código QR de emergencia y salud SOS ("un escaneo puede salvar una vida"), y pide al usuario que haga su pregunta por voz.`,
+        text: `Saluda brevemente en español como ${profile.name} (${profile.roleLabel}), da una bienvenida cálida de 1 o 2 oraciones presentando Vortex ID Punta Alta: membresía de 3.000 pesos con el llavero físico QR de tu historia clínica de regalo y seguridad por clave PIN, y pide al usuario que haga su pregunta por voz.`,
       });
       return session;
     })

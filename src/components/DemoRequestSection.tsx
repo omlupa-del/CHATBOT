@@ -55,7 +55,7 @@ export function DemoRequestSection() {
       <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5">
-            <p className="text-xs font-medium text-[#38BDF8]">Solicitar información</p>
+            <p className="text-xs font-medium text-[#38BDF8]">Activación y consultas</p>
             <h2
               className="mt-2 font-display font-semibold tracking-tight text-white"
               style={{
@@ -64,12 +64,20 @@ export function DemoRequestSection() {
                 textWrap: "balance",
               }}
             >
-              Lleva Vortex ID a tu familia o a tu equipo
+              Activá tu membresía de $3.000 y recibí tu llavero QR de regalo
             </h2>
             <p className="mt-3 max-w-[44ch] text-sm leading-relaxed text-[#94A3B8]">
-              Solicita precios y disponibilidad para uso individual, paquetes familiares,
-              personalización para empresas o distribución autorizada.
+              Podés cargar tus datos ahora mismo en la aplicación oficial o dejarnos tu consulta
+              para planes familiares, empresas o distribuidores.
             </p>
+            <a
+              href="https://proyectososvortexid.netlify.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#38BDF8]/60 bg-[#0891B2]/15 px-5 py-2.5 text-sm font-medium text-[#7DD3FC] transition-colors hover:bg-[#0891B2] hover:text-white"
+            >
+              Ir a proyectososvortexid.netlify.app
+            </a>
           </div>
 
           <form

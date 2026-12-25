@@ -10,11 +10,13 @@ import {
   RotateCcw,
   Loader2,
   AlertCircle,
+  ExternalLink,
 } from "lucide-react";
 import {
   PRESENTERS,
   QUICK_PROMPTS,
   HERO_SPECS,
+  VORTEX_APP_URL,
   type PersonaId,
   type ChatMessage,
   type VoiceState,
@@ -370,9 +372,20 @@ export function PresenterStage({
         {/* Right Column: Headline, Live Transcript, Quick Prompts & Question Input */}
         <div className="flex flex-col justify-between lg:col-span-7">
           <div>
-            <p className="text-xs font-medium tracking-wide text-[#38BDF8]">
-              Sistema de identidad médica y SOS con código QR
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs font-medium tracking-wide text-[#38BDF8]">
+                Vortex ID · Punta Alta · App + llavero QR de regalo
+              </p>
+              <a
+                href={VORTEX_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E3A5F] bg-[#0B172A] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#67E8F9] transition-colors hover:border-[#06B6D4] hover:bg-[#11243E] hover:text-white"
+              >
+                <span>Abrir app oficial</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
             <h1
               className="mt-2 font-display font-semibold tracking-tight text-white"
               style={{
@@ -381,12 +394,12 @@ export function PresenterStage({
                 textWrap: "balance",
               }}
             >
-              Un escaneo puede salvar una vida
+              Tu historia clínica QR siempre a mano
             </h1>
             <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed tracking-wide text-[#B4C0D3]">
-              Conversa por voz en tiempo real con {currentPresenter.name} para descubrir cómo el
-              llavero inteligente Vortex ID ofrece acceso inmediato a salud, ubicación, contactos y
-              asistencia sin apps ni baterías.
+              Conversa con {currentPresenter.name} sobre la membresía de $3.000 que incluye el
+              llavero QR numerado de regalo, tus datos protegidos con PIN personal, farmacias de
+              turno, emergencias 107 / 911 y Modo Viajero.
             </p>
           </div>
 

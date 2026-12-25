@@ -1,6 +1,15 @@
 import { useState } from "react";
-import { ArrowUpRight, MessageSquare, HeartPulse, MapPin, PhoneCall, ShieldCheck } from "lucide-react";
-import { ASSETS, PRESENTERS, type PersonaId } from "../types/presenter";
+import {
+  ArrowUpRight,
+  MessageSquare,
+  HeartPulse,
+  MapPin,
+  PhoneCall,
+  ShieldCheck,
+  Lock,
+  ExternalLink,
+} from "lucide-react";
+import { ASSETS, PRESENTERS, VORTEX_APP_URL, type PersonaId } from "../types/presenter";
 
 interface BenefitsGridProps {
   persona: PersonaId;
@@ -10,39 +19,39 @@ interface BenefitsGridProps {
 const PILLARS = [
   {
     index: "01",
-    title: "Salud",
+    title: "Salud e Historia Clínica QR",
     icon: HeartPulse,
     accentClass: "text-[#FB7185]",
-    desc: "Muestra tipo de sangre, alergias graves, enfermedades crónicas, medicamentos actuales y cobertura médica en segundos.",
+    desc: "Tu foto, grupo sanguíneo, alergias, medicación habitual y datos de auxilio listos en segundos al escanear tu llavero QR numerado.",
     prompt:
-      "¿Qué información médica muestra la sección Salud de Vortex ID y por qué es vital en una emergencia?",
+      "¿Qué datos de mi historia clínica se cargan en la ficha médica SOS de Vortex ID y por qué es vital tenerla en el llavero QR?",
   },
   {
     index: "02",
-    title: "Ubicación",
+    title: "Ubicación y Farmacias 24h",
     icon: MapPin,
     accentClass: "text-[#38BDF8]",
-    desc: "Permite registrar y compartir el punto exacto donde se realizó el escaneo para orientar a familiares o rescatistas.",
+    desc: "Farmacias de turno en Punta Alta con geolocalización en vivo y lectura por voz, más aviso GPS por WhatsApp a tus familiares.",
     prompt:
-      "Explícame cómo funciona el pilar de Ubicación de Vortex ID cuando alguien escanea el código QR.",
+      "Contame cómo funcionan las farmacias de turno con geolocalización y voz en Punta Alta, y cómo envío mi ubicación GPS por WhatsApp.",
   },
   {
     index: "03",
-    title: "Contacto",
+    title: "Contacto y 107 / 911",
     icon: PhoneCall,
     accentClass: "text-[#38BDF8]",
-    desc: "Botones de llamada o mensaje directo a familiares y contactos de emergencia sin desbloquear el móvil de la persona.",
+    desc: "Llamadas en un toque al 107 (Ambulancia), 911 (Policía), Bomberos Voluntarios, Defensa Civil y a tus contactos familiares.",
     prompt:
-      "¿Cómo ayuda Vortex ID a contactar rápidamente a la familia si el teléfono de la persona está bloqueado o sin batería?",
+      "¿Qué teléfonos de emergencia y hospitales puedo contactar directamente en un toque desde la app Vortex ID?",
   },
   {
     index: "04",
-    title: "Asistencia",
+    title: "Seguridad PIN y Modo Viajero",
     icon: ShieldCheck,
     accentClass: "text-[#38BDF8]",
-    desc: "Orientación clara e inmediata para primeros auxilios y personal de rescate durante los primeros minutos críticos.",
+    desc: "Cargás y confirmás tus datos con tu propia clave PIN confidencial. Cuando salís de viaje, accedés a guardias y farmacias de todo el país.",
     prompt:
-      "Cuéntame cómo funciona el pilar de Asistencia en Vortex ID para ayudar durante los primeros minutos de una emergencia.",
+      "Explícame cómo protege mi privacidad la clave PIN en Vortex ID y para qué sirve el Modo Viajero cuando salgo de Punta Alta.",
   },
 ];
 
@@ -57,7 +66,9 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
     >
       <div className="flex flex-col justify-between gap-4 border-b border-[#1E2E47] pb-8 md:flex-row md:items-end">
         <div className="max-w-2xl">
-          <p className="text-xs font-medium text-[#38BDF8]">Tecnología que protege</p>
+          <p className="text-xs font-medium text-[#38BDF8]">
+            Vortex ID · Punta Alta · Membresía Oficial
+          </p>
           <h2
             className="mt-2 font-display font-semibold tracking-tight text-white"
             style={{
@@ -66,55 +77,63 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
               textWrap: "balance",
             }}
           >
-            Tu identidad de emergencia en un solo llavero con código QR
+            Membresía de $3.000 con llavero QR de regalo
           </h2>
         </div>
-        <p className="max-w-sm text-sm leading-relaxed text-[#94A3B8]">
-          Pulsa en cualquiera de los 4 pilares para pedirle a {presenterName} una explicación por
-          voz con situaciones reales.
-        </p>
+        <a
+          href={VORTEX_APP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-lg border border-[#38BDF8]/50 bg-[#0891B2]/15 px-4 py-2 text-xs font-semibold whitespace-nowrap text-[#7DD3FC] transition-colors hover:bg-[#0891B2] hover:text-white"
+        >
+          <span>Abrir aplicación oficial</span>
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
       </div>
 
-      {/* Asymmetric Showcase featuring the USER'S REAL Vortex ID Keychain Photo + Official Logo */}
+      {/* Real Uploaded Vortex ID Keychain + Official Logo / PIN Security Card */}
       <div className="mt-10 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
         <article className="flex flex-col overflow-hidden rounded-2xl border border-[#1E2E47] bg-[#0B1424] lg:col-span-8">
           <div className="relative aspect-[3/2] w-full overflow-hidden bg-[#050A12]">
             {!imgErrors.keychain ? (
               <img
                 src={ASSETS.vortexKeychain}
-                alt="Llavero inteligente Vortex ID mostrando el código QR SOS frontal y los cuatro pilares Salud, Ubicación, Contacto y Asistencia en el reverso"
+                alt="Llavero inteligente Vortex ID de regalo con código QR de historia clínica y los 4 pilares Salud, Ubicación, Contacto y Asistencia"
                 referrerPolicy="no-referrer"
                 onError={() => setImgErrors((p) => ({ ...p, keychain: true }))}
                 className="h-full w-full object-cover"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-[#0A1220] text-sm text-[#94A3B8]">
-                Llavero inteligente Vortex ID
+                Llavero físico numerado Vortex ID
               </div>
             )}
           </div>
           <div className="flex flex-1 flex-col justify-between gap-4 p-6 sm:flex-row sm:items-end sm:p-7">
             <div>
-              <h3 className="font-display text-xl font-semibold tracking-tight text-white">
-                Doble cara: acceso QR frontal y guía SOS en el reverso
+              <p className="font-mono text-xs font-medium text-[#38BDF8] tabular-nums">
+                Incluido de regalo con tu membresía de $3.000
+              </p>
+              <h3 className="mt-1 font-display text-xl font-semibold tracking-tight text-white">
+                Llavero físico numerado con el QR de tu historia clínica
               </h3>
               <p className="mt-2 max-w-[56ch] text-sm leading-relaxed text-[#B4C0D3]">
-                El frente integra el código QR de alta visibilidad con la frase «Un escaneo puede
-                salvar una vida». El reverso resume los cuatro módulos de respuesta: Salud,
-                Ubicación, Contacto y Asistencia.
+                Suscribite por Mercado Pago, cargá tus datos médicos en la app, confirmalos con tu
+                clave PIN y vinculamos tu llavero físico numerado para que siempre tengas tu ficha
+                SOS a mano sin depender de batería.
               </p>
             </div>
             <button
               type="button"
               onClick={() =>
                 onAskAboutBenefit(
-                  "Describe el diseño físico del llavero Vortex ID, qué trae al frente y qué trae atrás, y por qué facilita el escaneo rápido."
+                  "¿Cómo funciona el regalo del llavero físico numerado con la membresía de $3.000 y cómo lo vinculo a mi historia clínica?"
                 )
               }
               className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs font-medium text-[#38BDF8] transition-colors hover:text-[#7DD3FC]"
             >
               <MessageSquare className="h-3.5 w-3.5" />
-              <span>Escuchar sobre el diseño</span>
+              <span>Escuchar detalles</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -137,18 +156,23 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
             )}
           </div>
           <div className="border-t border-[#192840] p-6">
-            <h3 className="font-display text-lg font-semibold text-white">
-              Listo cuando no puedes hablar
+            <div className="flex items-center gap-2 text-xs font-medium text-[#38BDF8]">
+              <Lock className="h-3.5 w-3.5" />
+              <span>Confidencialidad con PIN personal</span>
+            </div>
+            <h3 className="mt-1.5 font-display text-lg font-semibold text-white">
+              Vos cargás, confirmás y protegés tus datos
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">
-              En un accidente o emergencia médica, tu llavero comunica lo esencial al instante
-              aunque tu móvil esté bloqueado o sin batería.
+              Solo el suscriptor con su clave PIN puede editar o confirmar su historia clínica
+              dentro de la aplicación. Si cambiás de medicación o teléfono, se actualiza al
+              instante sin cambiar tu llavero.
             </p>
             <button
               type="button"
               onClick={() =>
                 onAskAboutBenefit(
-                  "¿Por qué un llavero QR como Vortex ID marca la diferencia en una emergencia cuando la persona no puede comunicarse?"
+                  "¿Cómo funciona el PIN de seguridad en la aplicación Vortex ID para asegurar la confidencialidad de mis datos médicos?"
                 )
               }
               className="mt-5 flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#38BDF8] transition-colors hover:text-[#7DD3FC]"
@@ -161,7 +185,7 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
         </article>
       </div>
 
-      {/* 4 Core Pillars Grid matching the exact back of the Vortex ID keychain */}
+      {/* 4 Real App Pillars */}
       <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {PILLARS.map((pillar) => {
           const Icon = pillar.icon;
@@ -177,7 +201,7 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
                   </span>
                   <Icon className={`h-5 w-5 ${pillar.accentClass}`} />
                 </div>
-                <h3 className="mt-4 font-display text-xl font-semibold tracking-tight text-white">
+                <h3 className="mt-4 font-display text-lg font-semibold tracking-tight text-white">
                   {pillar.title}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">{pillar.desc}</p>
@@ -193,6 +217,39 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
             </article>
           );
         })}
+      </div>
+
+      {/* Compact Local Services & Coverage Bar (Unboxed editorial strip) */}
+      <div className="mt-10 grid grid-cols-1 gap-6 border-t border-[#1E2E47] pt-8 sm:grid-cols-3">
+        <div>
+          <p className="text-xs font-medium text-[#38BDF8]">Farmacias de turno</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-[#B4C0D3]">
+            Consulta diaria de guardias en Punta Alta (08:30 a 08:30) con geolocalización en mapa
+            y lectura por voz.
+          </p>
+        </div>
+        <div className="sm:border-l sm:border-[#1E2E47] sm:pl-6">
+          <p className="text-xs font-medium text-[#38BDF8]">Hospitales y guardias 24 hs</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-[#B4C0D3]">
+            Acceso rápido al Hospital Municipal Eva Perón, Hospital Naval Puerto Belgrano y centros
+            CAPS de la ciudad.
+          </p>
+        </div>
+        <div className="sm:border-l sm:border-[#1E2E47] sm:pl-6">
+          <p className="text-xs font-medium text-[#38BDF8]">App instalable</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-[#B4C0D3]">
+            Funciona en Android y iPhone desde{" "}
+            <a
+              href={VORTEX_APP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-white underline underline-offset-4 hover:text-[#7DD3FC]"
+            >
+              proyectososvortexid.netlify.app
+            </a>
+            .
+          </p>
+        </div>
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ChevronDown, Volume2 } from "lucide-react";
-import { FAQ_ITEMS, PRESENTERS, type PersonaId } from "../types/presenter";
+import { ChevronDown, Volume2, ExternalLink } from "lucide-react";
+import { FAQ_ITEMS, PRESENTERS, VORTEX_APP_URL, type PersonaId } from "../types/presenter";
 
 interface SpecsAndFaqProps {
   persona: PersonaId;
@@ -8,16 +8,16 @@ interface SpecsAndFaqProps {
 }
 
 const SPEC_ROWS = [
-  { label: "Identificador principal", value: "Código QR de alta visibilidad" },
-  { label: "Energía y recargas", value: "No requiere batería" },
-  { label: "Aplicación para escanear", value: "Ninguna (cámara nativa)" },
-  { label: "Compatibilidad", value: "iPhone y Android" },
-  { label: "Módulos integrados", value: "Salud · Ubicación · Contacto · Asistencia" },
-  { label: "Actualización de datos", value: "Perfil digital editable" },
-  { label: "Privacidad", value: "Visibilidad controlada por el usuario" },
-  { label: "Disponibilidad", value: "24 horas, incluso sin batería en tu móvil" },
-  { label: "Formatos sugeridos", value: "Individual, familiar y empresas" },
-  { label: "Uso recomendado", value: "Llaves, mochilas, bolsos y equipamiento" },
+  { label: "Membresía oficial hoy", value: "$3.000 (Mercado Pago)" },
+  { label: "Llavero físico QR numerado", value: "Incluido de regalo" },
+  { label: "Historia clínica digital", value: "Editable desde la app" },
+  { label: "Confidencialidad", value: "Protegida con clave PIN" },
+  { label: "Farmacias de turno", value: "Punta Alta · GPS y voz" },
+  { label: "Llamadas rápidas", value: "107 · 911 · Bomberos · Def. Civil" },
+  { label: "Hospitales y guardias", value: "Eva Perón · Naval · CAPS" },
+  { label: "Aviso a familiares", value: "Ubicación GPS por WhatsApp" },
+  { label: "Cobertura fuera de ciudad", value: "Modo Viajero nacional" },
+  { label: "Energía del llavero", value: "No requiere batería ni app para leer QR" },
 ];
 
 export function SpecsAndFaq({ persona, onListenFaq }: SpecsAndFaqProps) {
@@ -31,12 +31,13 @@ export function SpecsAndFaq({ persona, onListenFaq }: SpecsAndFaqProps) {
     >
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
         <div className="lg:col-span-5">
-          <p className="text-xs font-medium text-[#38BDF8]">Ficha de producto</p>
+          <p className="text-xs font-medium text-[#38BDF8]">Resumen de membresía</p>
           <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-            Resumen de Vortex ID
+            Todo lo que incluye Vortex ID
           </h2>
           <p className="mt-2 text-sm text-[#94A3B8]">
-            Simple para quien te auxilia, confiable y siempre listo para usar.
+            Una sola membresía de $3.000 con tu llavero QR de regalo y acceso completo a la
+            aplicación.
           </p>
 
           <dl className="mt-8 divide-y divide-[#1E2E47] border-t border-b border-[#1E2E47]">
@@ -52,15 +53,25 @@ export function SpecsAndFaq({ persona, onListenFaq }: SpecsAndFaqProps) {
               </div>
             ))}
           </dl>
+
+          <a
+            href={VORTEX_APP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#0891B2] px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#0E7490] sm:w-auto"
+          >
+            <span>Ingresar a la app oficial</span>
+            <ExternalLink className="h-4 w-4" />
+          </a>
         </div>
 
         <div className="lg:col-span-7">
           <p className="text-xs font-medium text-[#38BDF8]">Preguntas frecuentes</p>
           <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-            Dudas habituales sobre el sistema QR
+            Dudas habituales sobre la membresía y el PIN
           </h2>
           <p className="mt-2 text-sm text-[#94A3B8]">
-            Abre cualquier pregunta para leer la respuesta o pídele a {presenterName} que te la
+            Abrí cualquier pregunta para leer la respuesta o pedile a {presenterName} que te la
             explique por voz.
           </p>
 

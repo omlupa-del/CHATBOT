@@ -612,7 +612,7 @@ export default function App() {
               Vortex <span className="text-[#22D3EE]">ID</span>
             </span>
             <span className="text-xs text-[#94A3B8]">
-              Tecnología que protege · Un escaneo puede salvar una vida
+              Punta Alta · Membresía $3.000 con llavero QR de regalo
             </span>
           </div>
           <nav className="flex flex-wrap items-center gap-6 text-xs text-[#94A3B8]">
@@ -626,10 +626,15 @@ export default function App() {
               Demostración
             </a>
             <a href="#especificaciones" className="hover:text-white">
-              Especificaciones
+              Membresía
             </a>
-            <a href="#contacto" className="hover:text-white">
-              Contacto
+            <a
+              href="https://proyectososvortexid.netlify.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#7DD3FC] hover:text-white"
+            >
+              Abrir App
             </a>
           </nav>
         </div>

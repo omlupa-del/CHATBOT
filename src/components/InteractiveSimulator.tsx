@@ -7,11 +7,14 @@ import {
   ShieldCheck,
   MessageSquare,
   RotateCcw,
+  Lock,
+  CheckCircle2,
+  ExternalLink,
 } from "lucide-react";
-import { ASSETS, PRESENTERS, type PersonaId } from "../types/presenter";
+import { ASSETS, PRESENTERS, VORTEX_APP_URL, type PersonaId } from "../types/presenter";
 import type { VoiceAudioEngine } from "../lib/audioEngine";
 
-type SimTab = "scan" | "profiles" | "privacy";
+type SimTab = "scan" | "profiles" | "pin";
 type ProfileKey = "diario" | "mayor" | "deportista" | "nino";
 
 interface InteractiveSimulatorProps {
@@ -78,13 +81,9 @@ export function InteractiveSimulator({
   const [tab, setTab] = useState<SimTab>("scan");
   const [scanned, setScanned] = useState(false);
   const [profileKey, setProfileKey] = useState<ProfileKey>("diario");
-  const [visibility, setVisibility] = useState({
-    blood: true,
-    alert: true,
-    medication: true,
-    contact: true,
-    location: true,
-  });
+  const [demoPin, setDemoPin] = useState("");
+  const [pinConfirmed, setPinConfirmed] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
 
   const presenterName = PRESENTERS[persona].name;
   const activeProfile = PROFILE_PRESETS[profileKey];
@@ -94,11 +93,22 @@ export function InteractiveSimulator({
     setScanned(true);
   };
 
+  const handleDemoPinSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (demoPin.trim().length < 4) {
+      setPinError("Ingresá un PIN de ejemplo de al menos 4 dígitos para probar.");
+      setPinConfirmed(false);
+      return;
+    }
+    setPinError(null);
+    setPinConfirmed(true);
+    audioEngineRef.current?.playScanChime();
+  };
+
   const explainPromptMap: Record<SimTab, string> = {
-    scan: "Explica paso a paso qué sucede en el teléfono de un rescatista o familiar en el instante en que escanea el código QR de Vortex ID.",
-    profiles: `Explica cómo Vortex ID protege específicamente a un perfil de tipo ${activeProfile.label.toLowerCase()} y por qué tener sus datos médicos visibles ayuda en una emergencia.`,
-    privacy:
-      "Explica cómo el usuario controla la privacidad en Vortex ID eligiendo exactamente qué datos de salud y contacto se muestran al escanear el código QR.",
+    scan: "Explica paso a paso qué sucede en el celular de un rescatista o familiar en el instante en que escanea el llavero físico QR de Vortex ID.",
+    profiles: `Explica cómo la membresía Vortex ID de $3.000 protege a un perfil de tipo ${activeProfile.label.toLowerCase()} con su historia clínica QR.`,
+    pin: "Explica cómo el suscriptor carga sus datos en la aplicación Vortex ID, los confirma y utiliza su clave PIN personal para resguardar la confidencialidad.",
   };
 
   return (
@@ -118,7 +128,7 @@ export function InteractiveSimulator({
                 textWrap: "balance",
               }}
             >
-              Experimenta lo que ocurre al escanear Vortex ID
+              Probá el escaneo QR y la protección por PIN
             </h2>
           </div>
 
@@ -131,7 +141,7 @@ export function InteractiveSimulator({
               [
                 { id: "scan", label: "Escanear QR" },
                 { id: "profiles", label: "Por usuario" },
-                { id: "privacy", label: "Privacidad" },
+                { id: "pin", label: "Seguridad PIN" },
               ] as const
             ).map((item) => {
               const active = tab === item.id;
@@ -166,14 +176,13 @@ export function InteractiveSimulator({
                     referrerPolicy="no-referrer"
                     className="h-full w-full rounded-xl object-cover object-left"
                   />
-                  {/* Subtle scanner sweep line */}
                   <div
                     aria-hidden="true"
                     className="qr-scan-line pointer-events-none absolute inset-x-4 top-4 h-0.5 bg-[#38BDF8] shadow-[0_0_12px_rgba(56,189,248,0.85)]"
                   />
                 </div>
                 <p className="mt-4 text-xs text-[#94A3B8]">
-                  Pulsa el botón para simular el escaneo desde cualquier cámara móvil
+                  Pulsá el botón para simular cómo se abre tu historia clínica al escanear el QR
                 </p>
                 <button
                   type="button"
@@ -186,7 +195,74 @@ export function InteractiveSimulator({
               </div>
             )}
 
-            {(tab !== "scan" || scanned) && (
+            {tab === "pin" && (
+              <div className="w-full max-w-md rounded-2xl border border-[#243652] bg-[#0B1424] p-6">
+                <div className="flex items-center gap-2.5 text-sm font-semibold text-white">
+                  <Lock className="h-4 w-4 text-[#38BDF8]" />
+                  <span>Confirmación confidencial con clave PIN</span>
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-[#94A3B8]">
+                  Simulá el paso de seguridad de la app Vortex ID: el suscriptor carga su historia
+                  clínica, la confirma y la protege con su clave PIN personal para que nadie más
+                  pueda modificarla.
+                </p>
+
+                <form onSubmit={handleDemoPinSubmit} className="mt-5 space-y-3">
+                  <label htmlFor="demo-pin" className="block text-xs font-medium text-[#CBD5E1]">
+                    Clave PIN personal (ejemplo de 4 dígitos)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="demo-pin"
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={8}
+                      value={demoPin}
+                      onChange={(e) => {
+                        setDemoPin(e.target.value);
+                        setPinConfirmed(false);
+                        setPinError(null);
+                      }}
+                      placeholder="••••"
+                      className="min-h-[44px] flex-1 rounded-lg border border-[#243652] bg-[#060B14] px-3.5 font-mono text-base tracking-[0.3em] text-white placeholder:tracking-normal placeholder:text-[#64748B] focus:border-[#06B6D4] focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="min-h-[44px] cursor-pointer rounded-lg bg-[#0891B2] px-4 text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#0E7490]"
+                    >
+                      Confirmar datos
+                    </button>
+                  </div>
+                </form>
+
+                {pinError && <p className="mt-3 text-xs text-[#FDA4AF]">{pinError}</p>}
+
+                {pinConfirmed && (
+                  <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#06B6D4]/35 bg-[#083344]/50 p-3.5 text-xs text-[#A5F3FC]">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>
+                      Historia clínica protegida y confirmada con tu PIN. Tu credencial QR y tu
+                      llavero físico numerado ya están listos para usar.
+                    </span>
+                  </div>
+                )}
+
+                <div className="mt-5 border-t border-[#192840] pt-4 text-xs text-[#94A3B8]">
+                  Para cargar tus datos reales ingresá en{" "}
+                  <a
+                    href={VORTEX_APP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-[#7DD3FC] hover:text-white"
+                  >
+                    <span>proyectososvortexid.netlify.app</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {((tab === "scan" && scanned) || tab === "profiles") && (
               <div className="w-full max-w-md space-y-4">
                 {tab === "profiles" && (
                   <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#0B1424] p-1 sm:grid-cols-4">
@@ -207,33 +283,6 @@ export function InteractiveSimulator({
                   </div>
                 )}
 
-                {tab === "privacy" && (
-                  <div className="flex flex-wrap gap-3 rounded-xl border border-[#1E2E47] bg-[#0B1424] p-4 text-xs text-[#E2E8F0]">
-                    {(
-                      [
-                        { key: "blood", label: "Tipo de sangre" },
-                        { key: "alert", label: "Alergias / condiciones" },
-                        { key: "medication", label: "Medicación" },
-                        { key: "contact", label: "Contacto SOS" },
-                        { key: "location", label: "Ubicación" },
-                      ] as const
-                    ).map((opt) => (
-                      <label key={opt.key} className="flex cursor-pointer items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={visibility[opt.key]}
-                          onChange={(e) =>
-                            setVisibility((prev) => ({ ...prev, [opt.key]: e.target.checked }))
-                          }
-                          className="h-3.5 w-3.5 accent-[#06B6D4]"
-                        />
-                        <span>{opt.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                )}
-
-                {/* Emergency SOS Preview Card (example data clearly labeled as sample) */}
                 <div className="overflow-hidden rounded-2xl border border-[#243652] bg-[#0B1424]">
                   <div className="flex items-center justify-between border-b border-[#192840] bg-[#4C0519]/45 px-5 py-3">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[#FECDD3]">
@@ -260,54 +309,44 @@ export function InteractiveSimulator({
                         </p>
                         <p className="text-xs text-[#94A3B8]">Perfil: {activeProfile.label}</p>
                       </div>
-                      {visibility.blood && (
-                        <span className="font-mono text-lg font-semibold text-[#FB7185] tabular-nums">
-                          {activeProfile.blood}
-                        </span>
-                      )}
+                      <span className="font-mono text-lg font-semibold text-[#FB7185] tabular-nums">
+                        {activeProfile.blood}
+                      </span>
                     </div>
 
-                    {visibility.alert && (
-                      <div className="flex items-start justify-between gap-4">
-                        <span className="text-xs text-[#94A3B8]">Alerta médica</span>
-                        <span className="text-right text-xs font-medium text-[#FECDD3]">
-                          {activeProfile.alert}
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="text-xs text-[#94A3B8]">Alerta médica</span>
+                      <span className="text-right text-xs font-medium text-[#FECDD3]">
+                        {activeProfile.alert}
+                      </span>
+                    </div>
 
-                    {visibility.medication && (
-                      <div className="flex items-start justify-between gap-4">
-                        <span className="text-xs text-[#94A3B8]">Medicación</span>
-                        <span className="text-right text-xs text-[#E2E8F0]">
-                          {activeProfile.medication}
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="text-xs text-[#94A3B8]">Medicación</span>
+                      <span className="text-right text-xs text-[#E2E8F0]">
+                        {activeProfile.medication}
+                      </span>
+                    </div>
 
-                    {visibility.contact && (
-                      <div className="flex items-start justify-between gap-4">
-                        <span className="inline-flex items-center gap-1 text-xs text-[#94A3B8]">
-                          <PhoneCall className="h-3 w-3 text-[#38BDF8]" />
-                          Contacto SOS
-                        </span>
-                        <span className="text-right text-xs font-medium text-[#7DD3FC]">
-                          {activeProfile.contact}
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="inline-flex items-center gap-1 text-xs text-[#94A3B8]">
+                        <PhoneCall className="h-3 w-3 text-[#38BDF8]" />
+                        Contacto SOS
+                      </span>
+                      <span className="text-right text-xs font-medium text-[#7DD3FC]">
+                        {activeProfile.contact}
+                      </span>
+                    </div>
 
-                    {visibility.location && (
-                      <div className="flex items-start justify-between gap-4">
-                        <span className="inline-flex items-center gap-1 text-xs text-[#94A3B8]">
-                          <MapPin className="h-3 w-3 text-[#38BDF8]" />
-                          Ubicación
-                        </span>
-                        <span className="text-right font-mono text-xs text-[#CBD5E1]">
-                          Lista para enviar al familiar
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="inline-flex items-center gap-1 text-xs text-[#94A3B8]">
+                        <MapPin className="h-3 w-3 text-[#38BDF8]" />
+                        Ubicación
+                      </span>
+                      <span className="text-right font-mono text-xs text-[#CBD5E1]">
+                        GPS por WhatsApp listo
+                      </span>
+                    </div>
 
                     <div className="flex items-start gap-2 border-t border-[#192840] pt-3 text-xs text-[#B4C0D3]">
                       <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
@@ -324,24 +363,24 @@ export function InteractiveSimulator({
             <div>
               <p className="text-xs font-medium text-[#38BDF8]">
                 {tab === "scan"
-                  ? "Acceso en segundos"
+                  ? "Acceso inmediato en emergencias"
                   : tab === "profiles"
-                    ? "Adaptado a cada persona"
-                    : "Privacidad bajo tu control"}
+                    ? "Adaptado a cada suscriptor"
+                    : "Privacidad real en la app"}
               </p>
               <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight text-white">
                 {tab === "scan"
-                  ? "Sin aplicaciones ni desbloqueos"
+                  ? "Tu historia clínica a un solo escaneo"
                   : tab === "profiles"
-                    ? "Un solo sistema para toda la familia"
-                    : "Tú decides qué datos mostrar"}
+                    ? "Protección para toda la familia"
+                    : "Cargá, confirmá y protegé con PIN"}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-[#B4C0D3]">
                 {tab === "scan"
-                  ? "Cualquier persona que auxilie abre la cámara de su teléfono, apunta al QR de Vortex ID y ve inmediatamente la información crítica para actuar rápido."
+                  ? "Cualquier persona o paramédico escanea el QR de tu llavero de regalo y accede al instante a los datos clave para asistirte rápido."
                   : tab === "profiles"
-                    ? "Desde alergias alimentarias en niños hasta medicación crónica en adultos mayores o incidentes deportivos: cada perfil se edita cuando lo necesites sin cambiar el llavero."
-                    : "Marca o desmarca los campos que deseas mantener visibles. Actualiza tus contactos o datos médicos en cualquier momento y la información queda lista al instante."}
+                    ? "Con tu membresía de $3.000 cargás tu información personalizada en la app según las necesidades de cada adulto mayor, niño o deportista."
+                    : "La aplicación resguarda tu edición y acceso privado mediante tu propia clave PIN personal, cuidando la confidencialidad de toda tu historia clínica."}
               </p>
             </div>
 
