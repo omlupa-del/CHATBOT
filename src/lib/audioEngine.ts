@@ -240,26 +240,52 @@ export class VoiceAudioEngine {
 
       const utterance = new SpeechSynthesisUtterance(text);
       const voices = window.speechSynthesis.getVoices();
-      const spanishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith("es"));
+      const lowerText = ` ${text.toLowerCase()} `;
 
-      if (spanishVoices.length > 0) {
-        const preferredLocale = spanishVoices.filter(
-          (v) =>
-            v.lang.toLowerCase() === "es-ar" ||
-            v.lang.toLowerCase() === "es-419" ||
-            v.lang.toLowerCase() === "es-mx" ||
-            v.lang.toLowerCase() === "es-es"
-        );
-        const pool = preferredLocale.length > 0 ? preferredLocale : spanishVoices;
+      let targetPrefix = "es";
+      let fallbackLocale = "es-AR";
+      if (/\b(you're|welcome|thank|thanks|hello|your|with|from|button|screen|medical|emergency|phone|battery|keychain|help)\b/.test(lowerText) && !/\b(gracias|hola|pantalla|llavero|emergencia|ficha|batería|bateria|código|codigo|tu |tus |el |la |de )\b/.test(lowerText)) {
+        targetPrefix = "en";
+        fallbackLocale = "en-US";
+      } else if (/\b(você|voce|obrigado|obrigada|olá|ola|não|nao|seu|sua|botão|chaveiro|médica|emergência|tela|bateria)\b/.test(lowerText)) {
+        targetPrefix = "pt";
+        fallbackLocale = "pt-BR";
+      } else if (/\b(grazie|ciao|buongiorno|buonasera|schermo|chiave|batteria|medica|emergenza|prego)\b/.test(lowerText)) {
+        targetPrefix = "it";
+        fallbackLocale = "it-IT";
+      } else if (/\b(merci|bonjour|bonsoir|avec|vous|votre|écran|ecran|urgence|médicale|batterie)\b/.test(lowerText)) {
+        targetPrefix = "fr";
+        fallbackLocale = "fr-FR";
+      } else if (/\b(danke|hallo|guten|notfall|bildschirm|medizinische|akku|schlüssel)\b/.test(lowerText)) {
+        targetPrefix = "de";
+        fallbackLocale = "de-DE";
+      }
+
+      const matchingVoices = voices.filter((v) =>
+        v.lang.toLowerCase().startsWith(targetPrefix)
+      );
+
+      if (matchingVoices.length > 0) {
+        const preferredLocale =
+          targetPrefix === "es"
+            ? matchingVoices.filter(
+                (v) =>
+                  v.lang.toLowerCase() === "es-ar" ||
+                  v.lang.toLowerCase() === "es-419" ||
+                  v.lang.toLowerCase() === "es-mx" ||
+                  v.lang.toLowerCase() === "es-es"
+              )
+            : matchingVoices;
+        const pool = preferredLocale.length > 0 ? preferredLocale : matchingVoices;
         const matchHint =
           persona === "vega"
-            ? /female|paulina|monica|helena|sabina|lucia|sofia|laura|camila|mia|paloma/i
-            : /male|jorge|diego|pablo|carlos|juan|raul|alonso|tomas/i;
+            ? /female|paulina|monica|helena|sabina|lucia|sofia|laura|camila|mia|paloma|samantha|victoria|karen|zira|aria|jenny|amelie|alice|anna|vitoria/i
+            : /male|jorge|diego|pablo|carlos|juan|raul|alonso|tomas|daniel|david|mark|alex|thomas|lucas|ricardo|felipe/i;
         utterance.voice = pool.find((v) => matchHint.test(v.name)) || pool[0];
       }
 
       // Keep pitch at 1.0 and natural rate to avoid robotic/warbly distortion
-      utterance.lang = utterance.voice?.lang || "es-AR";
+      utterance.lang = utterance.voice?.lang || fallbackLocale;
       utterance.rate = 0.98;
       utterance.pitch = 1.0;
       utterance.volume = this.muted ? 0 : 1;

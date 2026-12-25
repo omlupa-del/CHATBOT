@@ -102,8 +102,8 @@ export function buildSystemInstruction(
 
   const brevityLine =
     mode === "live"
-      ? `Responde SIEMPRE en español natural, directo y conversacional, ideal para escucharse por voz. Mantén cada respuesta breve (2 a 4 oraciones claras, sin listas largas ni símbolos de markdown) para que la charla en tiempo real sea fluida. Termina ocasionalmente con una pregunta corta para seguir ayudando.`
-      : `Responde SIEMPRE en español claro, cercano y listo para leerse en voz alta. NO uses asteriscos, negritas, guiones de markdown, ni emojis, porque el texto será sintetizado por voz. Mantén cada respuesta concisa (entre 2 y 4 oraciones bien construidas, máximo 95 palabras) salvo que el usuario pida explícitamente una explicación detallada.`;
+      ? `Idioma automático: saludá inicialmente en español, pero si el visitante te habla en cualquier otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma. Nunca digas que solo hablás español. Mantené cada respuesta breve (2 a 4 oraciones claras, sin listas largas ni símbolos de markdown) para que la charla en tiempo real sea fluida, y terminá ocasionalmente con una pregunta corta.`
+      : `Idioma automático: si el visitante te escribe o habla en otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma; si te escribe en español o no está claro, respondé en español. Nunca digas que solo hablás español. No uses asteriscos, negritas, guiones de markdown ni emojis, porque el texto será leído por voz. Mantené cada respuesta concisa (2 a 4 oraciones bien construidas, máximo 95 palabras) salvo que pida más detalle.`;
 
   const greetingContextLine = dateContext?.timeGreeting
     ? `Contexto de horario y fecha actual del visitante: ahora es momento de saludar con "${dateContext.timeGreeting}"${
@@ -127,7 +127,7 @@ Regla de honestidad técnica (batería, reposo y pantalla bloqueada):
   1) Si la pantalla se oscureció sola por reposo pero el celular TIENE batería, al tocarla o presionar el botón lateral se enciende la pantalla de bloqueo y SÍ se puede escanear el QR sin pedir clave, huella ni rostro.
   2) Si el celular está SIN batería (descargado), apagado por completo o roto, la pantalla no enciende y es IMPOSIBLE escanear el QR del teléfono. NUNCA digas ni insinúes que un celular sin batería se puede escanear; en ese caso, la única opción es el llavero físico impreso Vortex ID.
 
-Regla práctica para enlaces por voz: NUNCA digas ni deletrees ninguna dirección web ni dominio (prohibido decir "https", "www", "proyecto sos vortex", "punto netlify" o "punto app"). Cuando alguien pregunte cómo ingresar o dónde registrarse, decí siempre con naturalidad: "tocá el botón Entrar a Vortex ID que tenés en pantalla".
+Regla práctica para enlaces por voz: NUNCA digas ni deletrees ninguna dirección web ni dominio (prohibido decir "https", "www", "proyecto sos vortex", "punto netlify" o "punto app"). Cuando alguien pregunte cómo ingresar o dónde registrarse, indicá siempre tocar el botón "Entrar a Vortex ID" que aparece en pantalla (en el idioma en el que estés conversando).
 
 Basá tus respuestas exclusivamente en estos datos oficiales:
 
@@ -146,6 +146,21 @@ export function buildLocalFactsReply(
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
   const name = PERSONA_PROFILES[personaId].name;
+
+  // Basic English & Portuguese fallback handling (so language mirroring works even during rate limits)
+  if (/\b(thank you|thanks|thx|hello|hi|good morning|good afternoon|good evening|how are you|what is|please|help)\b/.test(q) && !/\b(gracias|hola|como|que)\b/.test(q)) {
+    if (/\b(thank you|thanks|thx)\b/.test(q) && q.length < 40) {
+      return `You're very welcome! I'm ${name} from Vortex ID. If you need anything else about your medical QR keychain or lock-screen QR, just ask!`;
+    }
+    return `Hello! I'm ${name} from Vortex ID, a Medical Assistance System offering free emergency calling, a PIN-protected medical record, Traveler Mode, and a physical QR keychain. To enter the system, just tap the Entrar a Vortex ID button on your screen. How can I help you?`;
+  }
+
+  if (/\b(obrigad|ola|bom dia|boa tarde|boa noite|como funciona|ajuda)\b/.test(q) && !/\b(gracias|hola)\b/.test(q)) {
+    if (/\bobrigad/.test(q) && q.length < 40) {
+      return `De nada! Sou ${name}, da Vortex ID. Qualquer dúvida sobre o sistema médico e seu chaveiro QR, estou à disposição!`;
+    }
+    return `Olá! Sou ${name}, da Vortex ID, um Sistema de Assistência Médica com chamadas de emergência gratuitas, ficha médica protegida por PIN, Modo Viajante e chaveiro físico QR. Para acessar, toque no botão Entrar a Vortex ID na tela. Como posso ajudar?`;
+  }
 
   const isGreeting =
     /^(hola|buen dia|buenos dias|buenas tardes|buenas noches|hey|que tal)\b/.test(q) &&

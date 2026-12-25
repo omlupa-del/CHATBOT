@@ -343,7 +343,7 @@ app.post("/api/transcribe", async (req, res) => {
         },
         {
           type: "text",
-          text: "Transcribe exactamente lo que dice el usuario en español, sin añadir comentarios ni formato.",
+          text: "Transcribe exactamente lo que dice el usuario en el mismo idioma en que habló (español, inglés, portugués, italiano, francés, etc.), sin traducir ni añadir comentarios ni formato.",
         },
       ],
       store: false,
