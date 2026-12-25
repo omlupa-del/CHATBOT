@@ -4,6 +4,7 @@ import { BenefitsGrid } from "./components/BenefitsGrid";
 import { InteractiveSimulator } from "./components/InteractiveSimulator";
 import { SpecsAndFaq } from "./components/SpecsAndFaq";
 import { DemoRequestSection } from "./components/DemoRequestSection";
+import { ShareQrSection } from "./components/ShareQrSection";
 import {
   PRESENTERS,
   type ChatMessage,
@@ -639,6 +640,8 @@ export default function App() {
         <SpecsAndFaq persona={persona} onListenFaq={jumpAndAsk} />
 
         <DemoRequestSection />
+
+        <ShareQrSection />
       </main>
 
       {/* Quiet Editorial Footer */}
@@ -664,6 +667,9 @@ export default function App() {
             </a>
             <a href="#especificaciones" className="hover:text-white">
               Membresía
+            </a>
+            <a href="#compartir" className="hover:text-white">
+              Compartir / QR
             </a>
             <a
               href="https://proyectososvortexid.netlify.app"
