@@ -1,0 +1,6 @@
+{
+  "name": "Orbit — Llavero Inteligente con Presentador por Voz",
+  "description": "Explicación interactiva por voz con persona virtual y androide en tiempo real sobre los beneficios del llavero inteligente Orbit.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

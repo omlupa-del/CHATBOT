@@ -1,0 +1,481 @@
+import dotenv from "dotenv";
+dotenv.config();
+
+import http from "node:http";
+import path from "node:path";
+import fs from "node:fs";
+import express from "express";
+import { WebSocketServer, WebSocket } from "ws";
+import { GoogleGenAI, LiveServerMessage, Modality } from "@google/genai";
+import {
+  buildSystemInstruction,
+  PERSONA_PROFILES,
+  type PersonaId,
+} from "./server/knowledge.js";
+
+// Shared module-scope Gemini clients (per gemini-api skill guidelines)
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+});
+
+const audioAi = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  apiVersion: "v1beta",
+  httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+});
+
+const liveAi = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  apiVersion: "v1beta",
+  httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+});
+
+function parsePersona(raw: unknown): PersonaId {
+  return raw === "atlas" ? "atlas" : "vega";
+}
+
+function extractErrorMessage(err: unknown): { status: number; message: string } {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (raw.includes("API_KEY_INVALID") || raw.includes("PERMISSION_DENIED") || raw.includes("403")) {
+    return {
+      status: 403,
+      message:
+        "No se pudo conectar con el servicio de voz. Verifica la clave de API configurada en Settings > Secrets.",
+    };
+  }
+  if (raw.includes("RESOURCE_EXHAUSTED") || raw.includes("429")) {
+    return {
+      status: 429,
+      message:
+        "Se alcanzó el límite temporal de solicitudes de voz. Intenta de nuevo en unos segundos.",
+    };
+  }
+  return {
+    status: 500,
+    message: "No fue posible procesar la solicitud en este momento. Intenta nuevamente.",
+  };
+}
+
+function cleanTextForSpeech(input: string): string {
+  return input
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/\*(.*?)\*/g, "$1")
+    .replace(/`(.*?)`/g, "$1")
+    .replace(/#+\s?/g, "")
+    .replace(/^\s*[-•]\s*/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const app = express();
+app.use(express.json({ limit: "15mb" }));
+
+interface ChatHistoryTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+// In-memory store for optional demo reservation submissions during runtime
+const demoRequests: Array<{
+  name: string;
+  email: string;
+  mode: string;
+  notes: string;
+  createdAt: string;
+}> = [];
+
+// 1. Conversational Q&A via Interactions API (gemini-helium)
+app.post("/api/chat", async (req, res) => {
+  try {
+    const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+    const persona = parsePersona(req.body?.persona);
+    const history: ChatHistoryTurn[] = Array.isArray(req.body?.history)
+      ? req.body.history
+          .slice(-8)
+          .filter(
+            (t: unknown): t is ChatHistoryTurn =>
+              typeof t === "object" &&
+              t !== null &&
+              ((t as ChatHistoryTurn).role === "user" ||
+                (t as ChatHistoryTurn).role === "assistant") &&
+              typeof (t as ChatHistoryTurn).text === "string"
+          )
+      : [];
+
+    if (!message) {
+      res.status(400).json({ error: "Escribe o dicta una pregunta para continuar." });
+      return;
+    }
+
+    const inputSteps = [
+      ...history.map((turn) =>
+        turn.role === "user"
+          ? { type: "user_input" as const, content: [{ type: "text" as const, text: turn.text }] }
+          : { type: "model_output" as const, content: [{ type: "text" as const, text: turn.text }] }
+      ),
+      { type: "user_input" as const, content: [{ type: "text" as const, text: message }] },
+    ];
+
+    const interaction = await ai.interactions.create({
+      model: "gemini-helium",
+      input: history.length > 0 ? inputSteps : message,
+      system_instruction: buildSystemInstruction(persona, "chat"),
+      generation_config: { thinking_level: "low" },
+      store: false,
+    });
+
+    const reply = cleanTextForSpeech(interaction.output_text ?? "");
+    if (!reply) {
+      res.status(502).json({
+        error: "El presentador no generó una respuesta. Intenta formular la pregunta de nuevo.",
+      });
+      return;
+    }
+
+    res.json({ reply, persona });
+  } catch (err) {
+    console.error("[/api/chat]", err);
+    const mapped = extractErrorMessage(err);
+    res.status(mapped.status).json({ error: mapped.message });
+  }
+});
+
+// 2. Neural Spanish Speech Synthesis via Gemini TTS (gemini-3.8-flash-lite-tts)
+app.post("/api/tts", async (req, res) => {
+  try {
+    const rawText = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+    const persona = parsePersona(req.body?.persona);
+    const profile = PERSONA_PROFILES[persona];
+
+    const text = cleanTextForSpeech(rawText).slice(0, 900);
+    if (!text) {
+      res.status(400).json({ error: "No hay texto para convertir a voz." });
+      return;
+    }
+
+    const interaction = await audioAi.interactions.create({
+      model: "gemini-3.8-flash-lite-tts",
+      input: [
+        {
+          type: "text",
+          text,
+          annotations: [
+            {
+              type: "speech_metadata",
+              style: profile.ttsStyle,
+            },
+          ],
+        },
+      ],
+      response_format: { type: "audio" },
+      generation_config: {
+        speech_config: [
+          {
+            voice: profile.voiceName,
+          },
+        ],
+      },
+      store: false,
+    });
+
+    const audio = interaction.output_audio;
+    if (!audio?.data) {
+      res.status(502).json({ error: "No se pudo generar el audio de voz." });
+      return;
+    }
+
+    res.json({
+      audioBase64: audio.data,
+      mimeType: audio.mime_type || "audio/wav",
+      voice: profile.voiceName,
+    });
+  } catch (err) {
+    console.error("[/api/tts]", err);
+    const mapped = extractErrorMessage(err);
+    res.status(mapped.status).json({ error: mapped.message });
+  }
+});
+
+// 3. Push-to-Talk Audio Transcription (gemini-3.5-transcribe)
+app.post("/api/transcribe", async (req, res) => {
+  try {
+    const audioBase64 =
+      typeof req.body?.audioBase64 === "string" ? req.body.audioBase64.trim() : "";
+    const mimeType =
+      typeof req.body?.mimeType === "string" ? req.body.mimeType.trim() : "audio/webm";
+
+    if (!audioBase64) {
+      res.status(400).json({ error: "No se recibió audio para transcribir." });
+      return;
+    }
+
+    const interaction = await audioAi.interactions.create({
+      model: "gemini-3.5-transcribe",
+      input: [
+        {
+          type: "audio",
+          data: audioBase64,
+          mime_type: mimeType,
+        },
+        {
+          type: "text",
+          text: "Transcribe exactamente lo que dice el usuario en español, sin añadir comentarios ni formato.",
+        },
+      ],
+      store: false,
+    });
+
+    const transcript = (interaction.output_text ?? "").trim();
+    if (!transcript) {
+      res.status(422).json({
+        error: "No se escuchó voz clara. Acércate al micrófono e intenta de nuevo.",
+      });
+      return;
+    }
+
+    res.json({ transcript });
+  } catch (err) {
+    console.error("[/api/transcribe]", err);
+    const mapped = extractErrorMessage(err);
+    res.status(mapped.status).json({ error: mapped.message });
+  }
+});
+
+// 4. Demo / Order Inquiry Submission
+app.post("/api/demo-request", (req, res) => {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+  const mode = typeof req.body?.mode === "string" ? req.body.mode.trim() : "individual";
+  const notes = typeof req.body?.notes === "string" ? req.body.notes.trim() : "";
+
+  if (!name || name.length < 2) {
+    res.status(400).json({ error: "Ingresa tu nombre completo." });
+    return;
+  }
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (!emailOk) {
+    res.status(400).json({ error: "Ingresa un correo electrónico válido." });
+    return;
+  }
+
+  demoRequests.push({
+    name,
+    email,
+    mode,
+    notes,
+    createdAt: new Date().toISOString(),
+  });
+
+  res.status(201).json({
+    ok: true,
+    message: `Gracias, ${name}. Registramos tu solicitud para recibir información de Vortex ID en modalidad ${
+      mode === "empresa"
+        ? "empresarial"
+        : mode === "distribuidor"
+          ? "distribuidor"
+          : "individual"
+    }.`,
+  });
+});
+
+// Setup HTTP server + WebSocket bridge for Gemini Live API
+const server = http.createServer(app);
+const wss = new WebSocketServer({ noServer: true });
+
+server.on("upgrade", (req, socket, head) => {
+  const pathname = (req.url || "").split("?")[0];
+  if (pathname === "/api/live") {
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      wss.emit("connection", ws, req);
+    });
+  }
+});
+
+wss.on("connection", (clientWs: WebSocket, req) => {
+  const url = new URL(req.url || "/api/live", "http://localhost");
+  const initialPersona = parsePersona(url.searchParams.get("persona"));
+  const sendSafe = (payload: Record<string, unknown>) => {
+    if (clientWs.readyState === WebSocket.OPEN) {
+      clientWs.send(JSON.stringify(payload));
+    }
+  };
+
+  let closed = false;
+  let activeSession: Awaited<ReturnType<typeof liveAi.live.connect>> | null = null;
+  let sessionReady = false;
+  const pendingAudioChunks: string[] = [];
+
+  const profile = PERSONA_PROFILES[initialPersona];
+
+  const connectPromise = liveAi.live
+    .connect({
+      model: "gemini-4-live",
+      config: {
+        responseModalities: [Modality.AUDIO],
+        inputAudioTranscription: {},
+        outputAudioTranscription: {},
+        speechConfig: {
+          voiceConfig: { prebuiltVoiceConfig: { voiceName: profile.voiceName } },
+        },
+        systemInstruction: buildSystemInstruction(initialPersona, "live"),
+      },
+      callbacks: {
+        onopen: () => {
+          sendSafe({ type: "ready", persona: initialPersona });
+        },
+        onmessage: (message: LiveServerMessage) => {
+          const content = message.serverContent;
+          if (content?.inputTranscription?.text) {
+            sendSafe({
+              type: "input_transcript",
+              text: content.inputTranscription.text,
+            });
+          }
+          if (content?.outputTranscription?.text) {
+            sendSafe({
+              type: "output_transcript",
+              text: content.outputTranscription.text,
+            });
+          }
+          for (const part of content?.modelTurn?.parts ?? []) {
+            if (part.inlineData?.data) {
+              sendSafe({
+                type: "audio",
+                data: part.inlineData.data,
+              });
+            }
+          }
+          if (content?.interrupted) {
+            sendSafe({ type: "interrupted" });
+          }
+          if (content?.turnComplete) {
+            sendSafe({ type: "turn_complete" });
+          }
+        },
+        onerror: (err) => {
+          console.error("[/api/live session error]", err);
+          sendSafe({
+            type: "error",
+            message:
+              "La sesión de voz en vivo encontró un error. Puedes continuar usando el micrófono por turno o escribir tu pregunta.",
+          });
+        },
+        onclose: () => {
+          if (!closed) {
+            sendSafe({ type: "closed" });
+          }
+        },
+      },
+    })
+    .then((session) => {
+      if (closed) {
+        session.close();
+        return null;
+      }
+      activeSession = session;
+      sessionReady = true;
+
+      // Flush any early mic frames
+      for (const chunk of pendingAudioChunks.splice(0, 12)) {
+        session.sendRealtimeInput({
+          audio: { data: chunk, mimeType: "audio/pcm;rate=16000" },
+        });
+      }
+      // Greet the user naturally when live session opens
+      session.sendRealtimeInput({
+        text: `Saluda brevemente en español como ${profile.name} (${profile.roleLabel}), da una bienvenida cálida de 1 o 2 oraciones presentando Vortex ID, el llavero inteligente con código QR de emergencia y salud SOS ("un escaneo puede salvar una vida"), y pide al usuario que haga su pregunta por voz.`,
+      });
+      return session;
+    })
+    .catch((err) => {
+      console.error("[/api/live connect failed]", err);
+      const mapped = extractErrorMessage(err);
+      sendSafe({ type: "error", message: mapped.message });
+      return null;
+    });
+
+  clientWs.on("message", async (rawData) => {
+    try {
+      const msg = JSON.parse(rawData.toString()) as {
+        type?: string;
+        data?: string;
+        text?: string;
+        persona?: string;
+      };
+
+      if (msg.type === "audio" && typeof msg.data === "string" && msg.data.length > 0) {
+        if (sessionReady && activeSession) {
+          activeSession.sendRealtimeInput({
+            audio: { data: msg.data, mimeType: "audio/pcm;rate=16000" },
+          });
+        } else if (pendingAudioChunks.length < 12) {
+          pendingAudioChunks.push(msg.data);
+        }
+      } else if (msg.type === "text" && typeof msg.text === "string" && msg.text.trim()) {
+        const session = await connectPromise;
+        if (session && !closed) {
+          session.sendRealtimeInput({ text: msg.text.trim() });
+        }
+      } else if (msg.type === "switch_persona" && (msg.persona === "vega" || msg.persona === "atlas")) {
+        const session = await connectPromise;
+        if (session && !closed) {
+          session.sendContextUpdate({
+            systemInstruction: buildSystemInstruction(msg.persona, "live"),
+          });
+        }
+      } else if (msg.type === "close") {
+        closed = true;
+        if (activeSession) {
+          activeSession.close();
+          activeSession = null;
+        }
+        clientWs.close();
+      }
+    } catch (err) {
+      console.error("[/api/live message error]", err);
+    }
+  });
+
+  clientWs.on("close", () => {
+    closed = true;
+    if (activeSession) {
+      try {
+        activeSession.close();
+      } catch {
+        // Already closed
+      }
+      activeSession = null;
+    }
+  });
+});
+
+// Mount Vite in development or static dist in production
+async function startServer() {
+  const PORT = Number(process.env.PORT) || 3000;
+  const distDir = path.resolve(process.cwd(), "dist");
+  const isProd = process.env.NODE_ENV === "production" && fs.existsSync(distDir);
+
+  if (isProd) {
+    app.use(express.static(distDir));
+    app.get("*", (_req, res) => {
+      res.sendFile(path.join(distDir, "index.html"));
+    });
+  } else {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true, hmr: false },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  }
+
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log(`Vortex ID server listening on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
+});
