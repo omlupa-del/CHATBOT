@@ -32,9 +32,9 @@ const PILLARS = [
     title: "Farmacias 24h y Alertas",
     icon: MapPin,
     accentClass: "text-[#38BDF8]",
-    desc: "Farmacias de turno en Punta Alta con geolocalización en vivo, lectura por voz y alertas, más aviso GPS por WhatsApp a tus familiares.",
+    desc: "Farmacias de turno en tiempo real con geolocalización en vivo, lectura por voz y alertas, más aviso GPS por WhatsApp a tus familiares.",
     prompt:
-      "Contame cómo funcionan las farmacias de turno con geolocalización y voz en Punta Alta, y cómo envío mi ubicación GPS por WhatsApp.",
+      "Contame cómo funcionan las farmacias de turno con geolocalización y voz, y cómo envío mi ubicación GPS por WhatsApp.",
   },
   {
     index: "03",
@@ -80,7 +80,7 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
       <div className="flex flex-col justify-between gap-4 border-b border-[#1E2E47] pb-8 md:flex-row md:items-end">
         <div className="max-w-2xl">
           <p className="text-xs font-medium text-[#38BDF8]">
-            Vortex ID · Punta Alta · Sistema de Asistencia Médica
+            Vortex ID · Sistema de Asistencia Médica
           </p>
           <h2
             className="mt-2 font-display font-semibold tracking-tight text-white"
@@ -131,9 +131,9 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
                 Llevá tu escudo personal siempre con vos
               </h3>
               <p className="mt-2 max-w-[56ch] text-sm leading-relaxed text-[#B4C0D3]">
-                Tu apoyo mantiene vivo este Sistema de Asistencia Médica para toda la ciudad. Como
-                agradecimiento por tu alta, te obsequiamos el llavero físico real Vortex ID SOS con
-                el código QR de tu ficha clínica para tus llaves, mochila o bolso.
+                Tu apoyo mantiene vivo este Sistema de Asistencia Médica para toda la comunidad.
+                Como agradecimiento por tu alta, te obsequiamos el llavero físico real Vortex ID
+                SOS con el código QR de tu ficha clínica para tus llaves, mochila o bolso.
               </p>
             </div>
             <button
@@ -293,15 +293,15 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
         <div>
           <p className="text-xs font-medium text-[#38BDF8]">Farmacias de turno</p>
           <p className="mt-1.5 text-sm leading-relaxed text-[#B4C0D3]">
-            Consulta diaria de guardias en Punta Alta (08:30 a 08:30) con geolocalización en mapa
-            y lectura por voz.
+            Consulta diaria de guardias (08:30 a 08:30) con geolocalización en mapa y lectura por
+            voz según tu ubicación.
           </p>
         </div>
         <div className="sm:border-l sm:border-[#1E2E47] sm:pl-6">
           <p className="text-xs font-medium text-[#38BDF8]">Hospitales y guardias 24 hs</p>
           <p className="mt-1.5 text-sm leading-relaxed text-[#B4C0D3]">
-            Acceso rápido al Hospital Municipal Eva Perón, Hospital Naval Puerto Belgrano y centros
-            CAPS de la ciudad.
+            Acceso rápido a hospitales, guardias médicas y centros de salud más cercanos adonde te
+            encuentres.
           </p>
         </div>
         <div className="sm:border-l sm:border-[#1E2E47] sm:pl-6">

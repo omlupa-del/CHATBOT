@@ -162,19 +162,46 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
+// In-memory cache & rate-limit cooldown for /api/tts (preserves Free Tier quota)
+const ttsCache = new Map<string, { audioBase64: string; mimeType: string; voice: string }>();
+const TTS_CACHE_MAX = 50;
+let ttsCooldownUntil = 0;
+
+function isRateLimitError(err: unknown): boolean {
+  const raw = err instanceof Error ? err.message : String(err);
+  return (
+    raw.includes("429") ||
+    raw.includes("Rate limit") ||
+    raw.includes("RESOURCE_EXHAUSTED") ||
+    raw.includes("rate limit")
+  );
+}
+
 // 2. Neural Spanish Speech Synthesis via Gemini TTS (gemini-3.8-flash-lite-tts)
 app.post("/api/tts", async (req, res) => {
+  const rawText = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+  const persona = parsePersona(req.body?.persona);
+  const profile = PERSONA_PROFILES[persona];
+
+  const text = cleanTextForSpeech(rawText).slice(0, 900);
+  if (!text) {
+    res.status(400).json({ error: "No hay texto para convertir a voz." });
+    return;
+  }
+
+  const cacheKey = `${persona}:${text}`;
+  const cached = ttsCache.get(cacheKey);
+  if (cached) {
+    res.json(cached);
+    return;
+  }
+
+  if (Date.now() < ttsCooldownUntil) {
+    res.json({ fallback: "browser_tts", voice: profile.voiceName });
+    return;
+  }
+
   try {
-    const rawText = typeof req.body?.text === "string" ? req.body.text.trim() : "";
-    const persona = parsePersona(req.body?.persona);
-    const profile = PERSONA_PROFILES[persona];
-
-    const text = cleanTextForSpeech(rawText).slice(0, 900);
-    if (!text) {
-      res.status(400).json({ error: "No hay texto para convertir a voz." });
-      return;
-    }
-
     const interaction = await audioAi.interactions.create({
       model: "gemini-3.8-flash-lite-tts",
       input: [
@@ -202,19 +229,33 @@ app.post("/api/tts", async (req, res) => {
 
     const audio = interaction.output_audio;
     if (!audio?.data) {
-      res.status(502).json({ error: "No se pudo generar el audio de voz." });
+      res.json({ fallback: "browser_tts", voice: profile.voiceName });
       return;
     }
 
-    res.json({
+    const payload = {
       audioBase64: audio.data,
       mimeType: audio.mime_type || "audio/wav",
       voice: profile.voiceName,
-    });
+    };
+
+    if (ttsCache.size >= TTS_CACHE_MAX) {
+      const oldestKey = ttsCache.keys().next().value;
+      if (oldestKey) ttsCache.delete(oldestKey);
+    }
+    ttsCache.set(cacheKey, payload);
+
+    res.json(payload);
   } catch (err) {
-    console.error("[/api/tts]", err);
-    const mapped = extractErrorMessage(err);
-    res.status(mapped.status).json({ error: mapped.message });
+    if (isRateLimitError(err)) {
+      // Back off for 30 minutes so we don't spam the exhausted Free Tier quota
+      ttsCooldownUntil = Date.now() + 30 * 60 * 1000;
+      console.warn("[/api/tts] Cuota diaria alcanzada; usando voz integrada del navegador.");
+      res.json({ fallback: "browser_tts", voice: profile.voiceName });
+      return;
+    }
+    console.warn("[/api/tts] Error de síntesis en nube; usando voz del navegador.");
+    res.json({ fallback: "browser_tts", voice: profile.voiceName });
   }
 });
 

@@ -13,8 +13,6 @@ export interface PresenterMeta {
   name: string;
   roleLabel: string;
   shortDesc: string;
-  imageUrl: string;
-  imageClassName: string;
   greetingText: string;
 }
 
@@ -32,8 +30,6 @@ export const VORTEX_APP_URL = "https://proyectososvortexid.netlify.app";
 export const ASSETS = {
   vortexLogo: "/assets/aistudio/WhatsApp_Image_2026-11-19_at_18.31.07_7af786a3.jpeg",
   vortexKeychain: "/assets/aistudio/LLAVERO_VORTEX_ID_e349ee91.png",
-  vegaPortrait: "/src/assets/images/vega_vortex_keychain_1798205446906.jpg",
-  atlasPortrait: "/src/assets/images/presenter_android_atlas_1798159667703.jpg",
 } as const;
 
 export const PRESENTERS: Record<PersonaId, PresenterMeta> = {
@@ -42,27 +38,23 @@ export const PRESENTERS: Record<PersonaId, PresenterMeta> = {
     name: "Vega",
     roleLabel: "Persona virtual",
     shortDesc: "Asesora cercana para explicar la membresía, la app y tu llavero QR.",
-    imageUrl: ASSETS.vegaPortrait,
-    imageClassName: "object-cover object-[50%_20%]",
     greetingText:
-      "Si mañana vos o alguien que querés tuviera una emergencia y no pudiera hablar, ¿quién le diría al médico su grupo sanguíneo, sus alergias o a quién llamar? Para esos segundos que valen una vida nació Vortex ID, un Sistema de Asistencia Médica pensado para cuidar a tu familia en Punta Alta y en cada viaje. El auxilio urgente es siempre gratuito para todos, y cuando elegís sumarte para sostener esta red, te regalamos el llavero QR con tu ficha médica verificada y protegida con tu PIN. Soy Vega, preguntame lo que necesites.",
+      "Si mañana vos o alguien que querés tuviera una emergencia y no pudiera hablar, ¿quién le diría al médico su grupo sanguíneo, sus alergias o a quién llamar? Para esos segundos que valen una vida nació Vortex ID, un Sistema de Asistencia Médica pensado para cuidar a tu familia estés donde estés y en cada viaje. El auxilio urgente es siempre gratuito para todos, y cuando elegís sumarte para sostener esta red, te regalamos el llavero QR con tu ficha médica verificada y protegida con tu PIN. Soy Vega, preguntame lo que necesites.",
   },
   atlas: {
     id: "atlas",
     name: "Atlas",
     roleLabel: "Androide",
     shortDesc: "Especialista enfocado en seguridad con PIN, respuesta SOS y respaldo médico.",
-    imageUrl: ASSETS.atlasPortrait,
-    imageClassName: "object-cover object-[50%_16%]",
     greetingText:
-      "En una emergencia en la calle o en la ruta, cada segundo cuenta y a veces no podemos hablar ni desbloquear el teléfono. Soy Atlas, de Vortex ID: un Sistema de Asistencia Médica que resguarda a tu familia en Punta Alta y en cada viaje con auxilio urgente siempre gratuito. Cuando elegís sumarte para sostener esta red, te regalamos el llavero físico QR vinculado a tu ficha médica verificada y protegida con tu clave PIN. ¿En qué te puedo ayudar?",
+      "En una emergencia en la calle o en la ruta, cada segundo cuenta y a veces no podemos hablar ni desbloquear el teléfono. Soy Atlas, de Vortex ID: un Sistema de Asistencia Médica que resguarda a tu familia estés donde estés y en cada viaje con auxilio urgente siempre gratuito. Cuando elegís sumarte para sostener esta red, te regalamos el llavero físico QR vinculado a tu ficha médica verificada y protegida con tu clave PIN. ¿En qué te puedo ayudar?",
   },
 };
 
 export const QUICK_PROMPTS = [
   {
     label: "Sistema de Asistencia",
-    question: "Contame qué es el Sistema de Asistencia Médica Vortex ID y cómo protege a mi familia en Punta Alta y de viaje.",
+    question: "Contame qué es el Sistema de Asistencia Médica Vortex ID y cómo protege a mi familia estés donde estés y de viaje.",
   },
   {
     label: "Qué es gratis y cómo se sostiene",
@@ -103,7 +95,7 @@ export const FAQ_ITEMS = [
     a: "Tu ficha médica cifrada está resguardada con tu clave PIN personal. Solo vos podés cargar, confirmar o modificar tus datos, alergias, medicación y contactos en proyectososvortexid.netlify.app sin necesidad de cambiar tu llavero.",
   },
   {
-    q: "¿Qué ofrece el Modo Viajero cuando salgo de Punta Alta?",
+    q: "¿Qué ofrece el Modo Viajero cuando salgo de viaje?",
     a: "Te acompaña adonde vayas: informa las condiciones climáticas, las alertas meteorológicas y, ante cualquier desperfecto o emergencia, ubica hospitales, comisarías y farmacias según tu ubicación actual.",
   },
   {

@@ -314,7 +314,7 @@ export function InteractiveSimulator({
                           </span>
                         </div>
                         <p className="text-xs text-[#94A3B8]">
-                          Perfil de ejemplo · {activeProfile.label} · Punta Alta
+                          Perfil de ejemplo · {activeProfile.label}
                         </p>
                       </div>
                       <div className="text-right">

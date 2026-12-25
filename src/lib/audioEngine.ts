@@ -66,10 +66,15 @@ export class VoiceAudioEngine {
   private chimeInterval: number | null = null;
   private dataArray: Uint8Array<ArrayBuffer> | null = null;
   private onEndedCallback: (() => void) | null = null;
+  private browserSpeaking = false;
+  private browserWordPulse = 0;
+  private playbackReqId = 0;
+  private browserSpeakTimer: number | null = null;
 
   private ensurePlaybackContext(): AudioContext {
     if (!this.playbackCtx || this.playbackCtx.state === "closed") {
-      this.playbackCtx = new AudioContext({ sampleRate: 24000 });
+      // Use device native sample rate to avoid resampling crackle/noise across phones and PCs
+      this.playbackCtx = new AudioContext();
       this.gainNode = this.playbackCtx.createGain();
       this.gainNode.gain.value = this.muted ? 0 : 1;
 
@@ -97,6 +102,22 @@ export class VoiceAudioEngine {
   }
 
   public getAmplitude(): { level: number; mouthOpen: number; bars: number[] } {
+    if (this.browserSpeaking) {
+      const t = performance.now() * 0.001;
+      // Decay word boundary pulse for natural syllable opening/closing during browser TTS
+      this.browserWordPulse *= 0.86;
+      const syllable = 0.5 + 0.5 * Math.sin(t * 11.5);
+      const envelope = Math.min(1, Math.max(0.18, syllable * 0.65 + this.browserWordPulse * 0.55));
+      const level = Math.min(1, envelope * 0.85);
+      const mouthOpen = Math.min(1, envelope * 0.92);
+      const bars = Array.from({ length: 12 }, (_, i) => {
+        const center = 1 - Math.abs(i - 5.5) / 6;
+        const wave = 0.5 + 0.5 * Math.sin(t * 13 + i * 0.85);
+        return Math.max(0.08, center * envelope * (0.45 + wave * 0.55));
+      });
+      return { level, mouthOpen, bars };
+    }
+
     if (!this.analyser || !this.dataArray || this.activeSources.size === 0) {
       return { level: 0, mouthOpen: 0, bars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
     }
@@ -127,7 +148,7 @@ export class VoiceAudioEngine {
   }
 
   public hasActiveAudio(): boolean {
-    return this.activeSources.size > 0;
+    return this.activeSources.size > 0 || this.browserSpeaking;
   }
 
   public setOnAllEnded(cb: (() => void) | null) {
@@ -148,13 +169,13 @@ export class VoiceAudioEngine {
     source.buffer = buffer;
     source.connect(this.analyser);
 
-    const startAt = Math.max(ctx.currentTime + 0.02, this.nextStartTime);
+    const startAt = Math.max(ctx.currentTime + 0.06, this.nextStartTime);
     this.nextStartTime = startAt + buffer.duration;
 
     this.activeSources.add(source);
     source.onended = () => {
       this.activeSources.delete(source);
-      if (this.activeSources.size === 0 && this.onEndedCallback) {
+      if (this.activeSources.size === 0 && !this.browserSpeaking && this.onEndedCallback) {
         this.onEndedCallback();
       }
     };
@@ -164,6 +185,7 @@ export class VoiceAudioEngine {
 
   public async playWavBase64(base64: string, onEnd?: () => void): Promise<void> {
     this.stopSpeechPlayback();
+    const myReqId = this.playbackReqId;
     const ctx = this.ensurePlaybackContext();
     if (!this.analyser) return;
 
@@ -174,25 +196,115 @@ export class VoiceAudioEngine {
     }
 
     const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
+    if (ctx.state === "suspended") {
+      await ctx.resume().catch(() => {});
+    }
+    // Abort if another request superseded or stopped playback while decoding
+    if (myReqId !== this.playbackReqId) return;
+
     const source = ctx.createBufferSource();
     source.buffer = decoded;
     source.connect(this.analyser);
 
     this.activeSources.add(source);
-    this.nextStartTime = ctx.currentTime + decoded.duration;
+    const startAt = ctx.currentTime + 0.05;
+    this.nextStartTime = startAt + decoded.duration;
 
     source.onended = () => {
       this.activeSources.delete(source);
+      if (myReqId !== this.playbackReqId) return;
       if (onEnd) onEnd();
-      if (this.activeSources.size === 0 && this.onEndedCallback) {
+      if (this.activeSources.size === 0 && !this.browserSpeaking && this.onEndedCallback) {
         this.onEndedCallback();
       }
     };
 
-    source.start(0);
+    source.start(startAt);
+  }
+
+  public speakWithBrowserFallback(
+    text: string,
+    persona: "vega" | "atlas",
+    onEnd?: () => void
+  ): boolean {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      if (onEnd) onEnd();
+      return false;
+    }
+
+    this.stopSpeechPlayback();
+    const myReqId = this.playbackReqId;
+
+    const startUtterance = () => {
+      if (myReqId !== this.playbackReqId) return;
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices();
+      const spanishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith("es"));
+
+      if (spanishVoices.length > 0) {
+        const preferredLocale = spanishVoices.filter(
+          (v) =>
+            v.lang.toLowerCase() === "es-ar" ||
+            v.lang.toLowerCase() === "es-419" ||
+            v.lang.toLowerCase() === "es-mx" ||
+            v.lang.toLowerCase() === "es-es"
+        );
+        const pool = preferredLocale.length > 0 ? preferredLocale : spanishVoices;
+        const matchHint =
+          persona === "vega"
+            ? /female|paulina|monica|helena|sabina|lucia|sofia|laura|camila|mia|paloma/i
+            : /male|jorge|diego|pablo|carlos|juan|raul|alonso|tomas/i;
+        utterance.voice = pool.find((v) => matchHint.test(v.name)) || pool[0];
+      }
+
+      // Keep pitch at 1.0 and natural rate to avoid robotic/warbly distortion
+      utterance.lang = utterance.voice?.lang || "es-AR";
+      utterance.rate = 0.98;
+      utterance.pitch = 1.0;
+      utterance.volume = this.muted ? 0 : 1;
+
+      let finished = false;
+      const finish = () => {
+        if (finished || myReqId !== this.playbackReqId) return;
+        finished = true;
+        this.browserSpeaking = false;
+        this.browserWordPulse = 0;
+        if (onEnd) onEnd();
+        if (this.activeSources.size === 0 && this.onEndedCallback) {
+          this.onEndedCallback();
+        }
+      };
+
+      utterance.onstart = () => {
+        if (myReqId !== this.playbackReqId) return;
+        this.browserSpeaking = true;
+        this.browserWordPulse = 0.85;
+      };
+      utterance.onboundary = () => {
+        if (myReqId !== this.playbackReqId) return;
+        this.browserWordPulse = 1;
+      };
+      utterance.onend = finish;
+      utterance.onerror = finish;
+
+      window.speechSynthesis.speak(utterance);
+    };
+
+    // Short delay after cancel() prevents Chrome/Android from repeating or clipping the first words
+    this.browserSpeakTimer = window.setTimeout(() => {
+      this.browserSpeakTimer = null;
+      startUtterance();
+    }, 85);
+    return true;
   }
 
   public stopSpeechPlayback() {
+    this.playbackReqId += 1;
+    if (this.browserSpeakTimer !== null) {
+      window.clearTimeout(this.browserSpeakTimer);
+      this.browserSpeakTimer = null;
+    }
     for (const source of this.activeSources) {
       try {
         source.onended = null;
@@ -202,6 +314,15 @@ export class VoiceAudioEngine {
       }
     }
     this.activeSources.clear();
+    this.browserSpeaking = false;
+    this.browserWordPulse = 0;
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore cancel error
+      }
+    }
     if (this.playbackCtx) {
       this.nextStartTime = this.playbackCtx.currentTime;
     }

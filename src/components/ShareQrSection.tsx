@@ -6,7 +6,7 @@ import { VORTEX_APP_URL } from "../types/presenter";
 type ShareTarget = "presenter" | "system";
 
 const SHARE_COPY_TEXT =
-  "¿Sabías que ante una emergencia un solo escaneo puede salvar una vida? Conocé Vortex ID, nuestro Sistema de Asistencia Médica en Punta Alta: auxilio urgente 107 / 911 gratuito, Primeros Auxilios, Modo Viajero con alertas climáticas y tu ficha médica QR protegida con PIN. Conversá por voz con Vega o Atlas aquí:";
+  "¿Sabías que ante una emergencia un solo escaneo puede salvar una vida? Conocé Vortex ID, nuestro Sistema de Asistencia Médica: auxilio urgente 107 / 911 gratuito, Primeros Auxilios, Modo Viajero con alertas climáticas y tu ficha médica QR protegida con PIN. Conversá por voz con Vega o Atlas aquí:";
 
 export function ShareQrSection() {
   const defaultPresenterUrl =
@@ -32,12 +32,12 @@ export function ShareQrSection() {
 
     QRCode.toDataURL(activeUrl, {
       width: 512,
-      margin: 2,
+      margin: 4,
       color: {
         dark: "#060B14",
         light: "#FFFFFF",
       },
-      errorCorrectionLevel: "M",
+      errorCorrectionLevel: "H",
     })
       .then((url) => {
         if (active) setQrDataUrl(url);
@@ -176,6 +176,15 @@ export function ShareQrSection() {
               </div>
             </div>
 
+            <div className="mt-4 rounded-xl border border-[#1E2E47] bg-[#0B1424] p-4">
+              <p className="text-[11px] font-medium text-[#94A3B8]">
+                Descripción lista para acompañar el enlace o el QR:
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#E2E8F0]">
+                {SHARE_COPY_TEXT} <span className="font-mono text-[#7DD3FC]">{activeUrl}</span>
+              </p>
+            </div>
+
             <div className="mt-4 flex flex-wrap gap-2.5">
               <a
                 href={whatsappHref}
@@ -194,12 +203,12 @@ export function ShareQrSection() {
                 {copiedText ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-[#38BDF8]" />
-                    <span>Texto copiado</span>
+                    <span>Descripción copiada</span>
                   </>
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" />
-                    <span>Copiar texto para Instagram / Facebook</span>
+                    <span>Copiar descripción para redes</span>
                   </>
                 )}
               </button>

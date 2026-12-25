@@ -41,6 +41,19 @@ export default function App() {
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("embed") === "1"
   );
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 767px)").matches : false
+  );
+  const [showFullOnMobile, setShowFullOnMobile] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const onChange = (ev: MediaQueryListEvent) => setIsMobileViewport(ev.matches);
+    setIsMobileViewport(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   const audioEngineRef = useRef<VoiceAudioEngine | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -54,6 +67,7 @@ export default function App() {
   const liveInputAccRef = useRef("");
   const liveOutputAccRef = useRef("");
   const messagesRef = useRef<ChatMessage[]>(messages);
+  const speechReqIdRef = useRef(0);
 
   useEffect(() => {
     personaRef.current = persona;
@@ -113,6 +127,7 @@ export default function App() {
       }
       wsRef.current = null;
     }
+    speechReqIdRef.current += 1;
     audioEngineRef.current?.stopSpeechPlayback();
     setLiveActive(false);
     setLiveInputDraft("");
@@ -138,6 +153,7 @@ export default function App() {
   };
 
   const handleStopSpeech = () => {
+    speechReqIdRef.current += 1;
     audioEngineRef.current?.stopSpeechPlayback();
     if (!liveActiveRef.current) {
       setVoiceState("idle");
@@ -176,29 +192,53 @@ export default function App() {
     setLiveOutputDraft("");
   }, []);
 
-  // Synthesize & play a Spanish response via /api/tts using the active presenter voice
+  // Synthesize & play a Spanish response via /api/tts, seamlessly falling back to browser voice if quota is reached
   const speakText = useCallback(async (text: string, activePersona: PersonaId) => {
+    const reqId = ++speechReqIdRef.current;
+    audioEngineRef.current?.stopSpeechPlayback();
     setVoiceState("speaking");
+    const finishSpeaking = () => {
+      if (reqId !== speechReqIdRef.current) return;
+      if (!liveActiveRef.current) {
+        setVoiceState("idle");
+      }
+    };
     try {
       const res = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, persona: activePersona }),
       });
-      const data = (await res.json()) as { audioBase64?: string; error?: string };
-      if (!res.ok || !data.audioBase64) {
-        setErrorMsg(data.error || "No se pudo reproducir la voz en este momento.");
-        setVoiceState("idle");
+      if (reqId !== speechReqIdRef.current) return;
+      const data = (await res.json()) as {
+        audioBase64?: string;
+        fallback?: string;
+        error?: string;
+      };
+      if (reqId !== speechReqIdRef.current) return;
+      if (res.ok && data.audioBase64) {
+        await audioEngineRef.current?.playWavBase64(data.audioBase64, finishSpeaking);
         return;
       }
-      await audioEngineRef.current?.playWavBase64(data.audioBase64, () => {
-        if (!liveActiveRef.current) {
-          setVoiceState("idle");
-        }
-      });
+      // Seamless local Spanish voice fallback (keeps lip-sync & waveform alive with zero errors)
+      const started = audioEngineRef.current?.speakWithBrowserFallback(
+        text,
+        activePersona,
+        finishSpeaking
+      );
+      if (!started) {
+        finishSpeaking();
+      }
     } catch {
-      setErrorMsg("Error de red al reproducir la respuesta por voz.");
-      setVoiceState("idle");
+      if (reqId !== speechReqIdRef.current) return;
+      const started = audioEngineRef.current?.speakWithBrowserFallback(
+        text,
+        activePersona,
+        finishSpeaking
+      );
+      if (!started) {
+        finishSpeaking();
+      }
     }
   }, []);
 
@@ -303,6 +343,7 @@ export default function App() {
         // Restart live session with matching persona voice name
         closeLiveSession();
       } else {
+        speechReqIdRef.current += 1;
         audioEngineRef.current?.stopSpeechPlayback();
         setVoiceState("idle");
       }
@@ -515,6 +556,39 @@ export default function App() {
     }
   };
 
+  if (isMobileViewport && !showFullOnMobile && !isEmbed) {
+    return (
+      <div className="min-h-[100dvh] bg-[#060B14] text-[#F1F5F9]">
+        <PresenterStage
+          mobileOnly
+          onShowFull={() => setShowFullOnMobile(true)}
+          persona={persona}
+          onSelectPersona={handleSelectPersona}
+          voiceState={voiceState}
+          liveActive={liveActive}
+          muted={muted}
+          onToggleMute={handleToggleMute}
+          onToggleLive={handleToggleLive}
+          onPlayWelcome={handlePlayWelcome}
+          onStopSpeech={handleStopSpeech}
+          onAskQuestion={handleAskQuestion}
+          onRecordPushToTalk={handleRecordPushToTalk}
+          onClearHistory={() => {
+            setMessages([]);
+            setLiveInputDraft("");
+            setLiveOutputDraft("");
+          }}
+          messages={messages}
+          liveInputDraft={liveInputDraft}
+          liveOutputDraft={liveOutputDraft}
+          errorMsg={errorMsg}
+          onDismissError={() => setErrorMsg(null)}
+          audioEngineRef={audioEngineRef}
+        />
+      </div>
+    );
+  }
+
   if (isEmbed) {
     return (
       <div className="min-h-screen bg-[#060B14] text-[#F1F5F9]">
@@ -652,7 +726,7 @@ export default function App() {
               Vortex <span className="text-[#22D3EE]">ID</span>
             </span>
             <span className="text-xs text-[#94A3B8]">
-              Punta Alta · Sistema de Asistencia Médica
+              Sistema de Asistencia Médica
             </span>
           </div>
           <nav className="flex flex-wrap items-center gap-6 text-xs text-[#94A3B8]">

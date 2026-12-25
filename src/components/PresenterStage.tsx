@@ -43,6 +43,8 @@ interface PresenterStageProps {
   errorMsg: string | null;
   onDismissError: () => void;
   audioEngineRef: React.RefObject<VoiceAudioEngine | null>;
+  mobileOnly?: boolean;
+  onShowFull?: () => void;
 }
 
 const STATE_LABELS: Record<VoiceState, string> = {
@@ -73,33 +75,31 @@ export function PresenterStage({
   errorMsg,
   onDismissError,
   audioEngineRef,
+  mobileOnly = false,
+  onShowFull,
 }: PresenterStageProps) {
   const [inputValue, setInputValue] = useState("");
-  const [viewMode, setViewMode] = useState<"animated" | "photo">("animated");
   const [ampLevel, setAmpLevel] = useState(0);
   const [mouthOpen, setMouthOpen] = useState(0);
   const [bars, setBars] = useState<number[]>(() => Array(12).fill(0.08));
-  const [photoMotion, setPhotoMotion] = useState({ y: 0, rot: 0, scale: 1 });
-  const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
   const mouthSmoothRef = useRef(0);
 
   const currentPresenter = PRESENTERS[persona];
 
   useEffect(() => {
+    if (mobileOnly) return;
     transcriptEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, liveInputDraft, liveOutputDraft, voiceState]);
+  }, [messages, liveInputDraft, liveOutputDraft, voiceState, mobileOnly]);
 
   // Smooth 60fps audio-reactive waveform & mouth lip-sync synced directly to real spoken audio
   useEffect(() => {
     let rafId = 0;
     const tick = () => {
       const engine = audioEngineRef.current;
-      const nowSec = performance.now() * 0.001;
       if (engine && (voiceState === "speaking" || engine.hasActiveAudio())) {
         const sample = engine.getAmplitude();
         const t = performance.now();
-        // Natural syllable cadence modulation while voice energy is active
         const cadence = sample.mouthOpen > 0.08 ? 0.68 + 0.32 * Math.sin(t * 0.022) : 0;
         const target = Math.min(1, sample.mouthOpen * cadence * 1.15);
         const speed = target > mouthSmoothRef.current ? 0.48 : 0.28;
@@ -108,14 +108,6 @@ export function PresenterStage({
         setAmpLevel(sample.level);
         setMouthOpen(mouthSmoothRef.current);
         setBars(sample.bars);
-
-        if (viewMode === "photo") {
-          setPhotoMotion({
-            y: Math.sin(nowSec * 5.2) * (1.8 + sample.level * 4.5) - sample.level * 3,
-            rot: Math.sin(nowSec * 2.4) * (0.45 + sample.level * 1.45),
-            scale: 1.03 + sample.level * 0.045,
-          });
-        }
       } else if (voiceState === "listening" || voiceState === "recording") {
         const t = performance.now() / 220;
         mouthSmoothRef.current *= 0.72;
@@ -127,31 +119,17 @@ export function PresenterStage({
             return Math.max(0.08, 0.1 + centerWeight * (0.14 + Math.sin(t + idx * 0.7) * 0.09));
           })
         );
-        if (viewMode === "photo") {
-          setPhotoMotion({
-            y: Math.sin(nowSec * 1.8) * 2.2,
-            rot: Math.sin(nowSec * 1.0) * 0.55,
-            scale: 1.028 + Math.sin(nowSec * 2.4) * 0.008,
-          });
-        }
       } else {
         mouthSmoothRef.current = mouthSmoothRef.current > 0.01 ? mouthSmoothRef.current * 0.7 : 0;
         setAmpLevel(0);
         setMouthOpen(mouthSmoothRef.current);
         setBars((prev) => (prev.some((v) => v > 0.09) ? Array(12).fill(0.08) : prev));
-        if (viewMode === "photo") {
-          setPhotoMotion({
-            y: Math.sin(nowSec * 1.2) * 2.0,
-            rot: Math.sin(nowSec * 0.65) * 0.35,
-            scale: 1.018 + Math.sin(nowSec * 1.2) * 0.006,
-          });
-        }
       }
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [voiceState, viewMode, audioEngineRef]);
+  }, [voiceState, audioEngineRef]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,110 +142,294 @@ export function PresenterStage({
   const isBusy = voiceState === "thinking" || voiceState === "connecting";
   const isSpeaking = voiceState === "speaking";
 
+  if (mobileOnly) {
+    return (
+      <section
+        id="presentador"
+        className="flex min-h-[100dvh] w-full flex-col bg-[#060B14]"
+      >
+        <div className="relative flex flex-1 flex-col overflow-hidden bg-[#0B1424]">
+          <div className="relative flex-1 overflow-hidden bg-[#0A1322]">
+            <AnimatedPresenter
+              persona={persona}
+              voiceState={voiceState}
+              ampLevel={ampLevel}
+              mouthOpen={mouthOpen}
+              bars={bars}
+            />
+
+            {/* Subtle audio-reactive optical ring synced to real voice amplitude */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 border-2 border-[#06B6D4] transition-opacity duration-150"
+              style={{
+                opacity: isSpeaking
+                  ? 0.22 + ampLevel * 0.58
+                  : voiceState === "listening"
+                    ? 0.3
+                    : 0,
+              }}
+            />
+
+            {/* Quiet bottom gradient for presenter name & waveform */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#060B14]/92 via-[#060B14]/45 to-transparent" />
+
+            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-white">
+              <div className="min-w-0">
+                <p className="text-xs text-[#CBD5E1]">{STATE_LABELS[voiceState]}</p>
+                <p className="mt-0.5 font-display text-2xl font-semibold tracking-tight text-white">
+                  {currentPresenter.name}
+                </p>
+              </div>
+              <div
+                aria-label="Nivel de voz en tiempo real"
+                className="flex h-8 shrink-0 items-center gap-[3px]"
+              >
+                {bars.map((val, i) => (
+                  <span
+                    key={i}
+                    className="w-[3px] rounded-full bg-[#38BDF8] transition-transform duration-75 will-change-transform"
+                    style={{
+                      height: "28px",
+                      opacity: voiceState === "idle" ? 0.3 : 0.95,
+                      transform: `scaleY(${voiceState === "idle" ? 0.16 : val})`,
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Compact live captions + 1-tap direct button to enter Vortex ID */}
+          <div className="border-t border-[#1E2E47] bg-[#08101E] px-4 py-2.5">
+            {(() => {
+              const lastUser =
+                liveInputDraft ||
+                [...messages].reverse().find((m) => m.role === "user")?.text ||
+                "";
+              const lastReply =
+                liveOutputDraft ||
+                [...messages].reverse().find((m) => m.role === "assistant")?.text ||
+                "";
+
+              return (
+                <div className="max-h-[84px] space-y-1.5 overflow-y-auto text-xs leading-relaxed">
+                  {lastUser && (
+                    <p className="text-[#7DD3FC]">
+                      <span className="font-semibold">Tú:</span> {lastUser}
+                    </p>
+                  )}
+                  {voiceState === "thinking" ? (
+                    <p className="flex items-center gap-1.5 text-[#94A3B8]">
+                      <Loader2 className="h-3 w-3 animate-spin text-[#38BDF8]" />
+                      <span>{currentPresenter.name} está preparando su respuesta...</span>
+                    </p>
+                  ) : lastReply ? (
+                    <p className="text-[#F1F5F9]">
+                      <span className="font-semibold text-[#38BDF8]">
+                        {currentPresenter.name}:
+                      </span>{" "}
+                      {lastReply}
+                    </p>
+                  ) : (
+                    <p className="text-[#94A3B8]">
+                      Tocá «Escuchar» o escribí tu pregunta abajo.
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
+
+            <a
+              href={VORTEX_APP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[#38BDF8]/55 bg-[#0891B2]/20 px-4 text-xs font-semibold whitespace-nowrap text-[#7DD3FC] transition-colors hover:bg-[#0891B2] hover:text-white"
+            >
+              <span>Entrar a Vortex ID</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          {errorMsg && (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-2 border-t border-[#F43F5E]/35 bg-[#4C0519]/60 px-4 py-2 text-xs text-[#FECDD3]"
+            >
+              <span>{errorMsg}</span>
+              <button
+                type="button"
+                onClick={onDismissError}
+                className="cursor-pointer font-medium underline"
+              >
+                Cerrar
+              </button>
+            </div>
+          )}
+
+          {/* Clean voice + quick-type controls anchored at bottom of phone screen */}
+          <div className="flex flex-col gap-2.5 border-t border-[#1E2E47] bg-[#0B1424] px-4 pt-3 pb-4">
+            <form onSubmit={handleSubmit} className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onRecordPushToTalk}
+                disabled={liveActive || voiceState === "thinking"}
+                aria-label={
+                  voiceState === "recording" ? "Detener grabación" : "Dictar pregunta por voz"
+                }
+                className={`flex min-h-[42px] min-w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors disabled:opacity-50 ${
+                  voiceState === "recording"
+                    ? "border-[#E11D48] bg-[#E11D48] text-white"
+                    : "border-[#243652] bg-[#101C30] text-[#E2E8F0]"
+                }`}
+              >
+                {voiceState === "recording" ? (
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                ) : (
+                  <Mic className="h-4 w-4" />
+                )}
+              </button>
+              <input
+                type="text"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                placeholder={
+                  voiceState === "recording"
+                    ? "Escuchando..."
+                    : `Escribile a ${currentPresenter.name}...`
+                }
+                disabled={voiceState === "recording"}
+                className="min-h-[42px] flex-1 rounded-lg border border-[#243652] bg-[#060B14] px-3 text-sm text-white placeholder:text-[#6B7C96] focus:border-[#06B6D4] focus:outline-none disabled:opacity-60"
+              />
+              <button
+                type="submit"
+                disabled={
+                  !inputValue.trim() || voiceState === "thinking" || voiceState === "recording"
+                }
+                aria-label="Enviar pregunta"
+                className="flex min-h-[42px] min-w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#E2E8F0] text-[#060B14] disabled:opacity-40"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+
+            <div
+              role="tablist"
+              aria-label="Elegir tipo de presentador"
+              className="grid grid-cols-2 gap-1 rounded-lg bg-[#060B14] p-1"
+            >
+              {(["vega", "atlas"] as PersonaId[]).map((id) => {
+                const p = PRESENTERS[id];
+                const active = persona === id;
+                return (
+                  <button
+                    key={id}
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => onSelectPersona(id)}
+                    className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                      active ? "bg-[#152238] text-white" : "text-[#94A3B8] hover:text-white"
+                    }`}
+                  >
+                    {p.name} · {p.roleLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onToggleLive}
+                disabled={voiceState === "connecting"}
+                className={`flex min-h-[46px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-70 ${
+                  liveActive
+                    ? "bg-[#E11D48] text-white hover:bg-[#BE123C]"
+                    : "bg-[#0891B2] text-white hover:bg-[#0E7490]"
+                }`}
+              >
+                {voiceState === "connecting" ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Conectando...</span>
+                  </>
+                ) : liveActive ? (
+                  <>
+                    <MicOff className="h-4 w-4" />
+                    <span>Detener voz</span>
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-4 w-4" />
+                    <span>Hablar en vivo</span>
+                  </>
+                )}
+              </button>
+
+              {isSpeaking && !liveActive ? (
+                <button
+                  type="button"
+                  onClick={onStopSpeech}
+                  aria-label="Detener audio"
+                  className="flex min-h-[46px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#243652] bg-[#101C30] px-4 text-xs font-medium text-[#E2E8F0]"
+                >
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  <span>Parar</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onPlayWelcome}
+                  disabled={isBusy || liveActive}
+                  className="flex min-h-[46px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#243652] bg-[#101C30] px-4 text-xs font-medium text-[#E2E8F0] disabled:opacity-50"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  <span>Escuchar</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onToggleMute}
+                aria-label={muted ? "Activar sonido" : "Silenciar sonido"}
+                className="flex min-h-[46px] min-w-[46px] cursor-pointer items-center justify-center rounded-lg border border-[#243652] bg-[#101C30] text-[#94A3B8]"
+              >
+                {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+              </button>
+            </div>
+
+            {onShowFull && (
+              <button
+                type="button"
+                onClick={onShowFull}
+                className="mx-auto cursor-pointer pt-0.5 text-[11px] font-medium text-[#7D8EA8] underline underline-offset-4 hover:text-[#E2E8F0]"
+              >
+                Ver información completa
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       id="presentador"
       className="mx-auto max-w-[1280px] px-5 pt-8 pb-12 sm:px-8 lg:pt-12 lg:pb-16"
     >
       <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
-        {/* Left Dominant Focal Anchor: Virtual Presenter Stage */}
+        {/* Left Dominant Focal Anchor: Animated Virtual Presenter Stage */}
         <div className="flex flex-col justify-between gap-4 lg:col-span-5">
           <div className="relative flex flex-1 flex-col overflow-hidden rounded-2xl border border-[#1E2E47] bg-[#0B1424]">
             <div className="relative aspect-[3/3.5] w-full overflow-hidden bg-[#0A1322] lg:aspect-auto lg:min-h-[440px] lg:flex-1">
-              {/* Interactive Animated vs Photo View Switcher */}
-              <div
-                role="tablist"
-                aria-label="Modo de visualización del presentador"
-                className="absolute top-3 right-3 z-20 flex gap-0.5 rounded-lg border border-[#1E2E47]/90 bg-[#060B14]/80 p-0.5 backdrop-blur-sm"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={viewMode === "animated"}
-                  onClick={() => setViewMode("animated")}
-                  className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                    viewMode === "animated"
-                      ? "bg-[#192A44] text-white"
-                      : "text-[#94A3B8] hover:text-white"
-                  }`}
-                >
-                  Animado
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={viewMode === "photo"}
-                  onClick={() => setViewMode("photo")}
-                  className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                    viewMode === "photo"
-                      ? "bg-[#192A44] text-white"
-                      : "text-[#94A3B8] hover:text-white"
-                  }`}
-                >
-                  Foto
-                </button>
-              </div>
-
-              {viewMode === "animated" ? (
-                <AnimatedPresenter
-                  persona={persona}
-                  voiceState={voiceState}
-                  ampLevel={ampLevel}
-                  mouthOpen={mouthOpen}
-                  bars={bars}
-                />
-              ) : !imgFailed[currentPresenter.id] ? (
-                <div className="relative h-full w-full overflow-hidden bg-[#060B14]">
-                  <img
-                    key={currentPresenter.id}
-                    src={currentPresenter.imageUrl}
-                    alt={`${currentPresenter.name}, ${currentPresenter.roleLabel} presentando Vortex ID`}
-                    referrerPolicy="no-referrer"
-                    onError={() =>
-                      setImgFailed((prev) => ({ ...prev, [currentPresenter.id]: true }))
-                    }
-                    className={`h-full w-full select-none object-cover will-change-transform ${
-                      persona === "vega" ? "object-[50%_58%]" : "object-[50%_20%]"
-                    }`}
-                    style={{
-                      transform: `translate3d(0, ${photoMotion.y.toFixed(2)}px, 0) scale(${photoMotion.scale.toFixed(4)}) rotate(${photoMotion.rot.toFixed(2)}deg)`,
-                      transformOrigin: persona === "vega" ? "50% 42%" : "50% 38%",
-                      filter: isSpeaking
-                        ? `brightness(${(1.02 + ampLevel * 0.08).toFixed(3)}) saturate(${(1.03 + ampLevel * 0.08).toFixed(3)})`
-                        : undefined,
-                    }}
-                  />
-
-                  {/* Audio-reactive studio rim aura synced to real speech energy (no face slicing) */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 transition-opacity duration-100"
-                    style={{
-                      opacity: isSpeaking ? 0.25 + ampLevel * 0.65 : 0,
-                      boxShadow: "inset 0 0 80px rgba(6, 182, 212, 0.55)",
-                      background:
-                        "radial-gradient(ellipse at 50% 85%, rgba(56,189,248,0.22) 0%, transparent 55%)",
-                    }}
-                  />
-
-                  {/* Subtle honest hint in photo mode */}
-                  <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-md border border-[#1E2E47]/90 bg-[#060B14]/75 px-2 py-1 text-[10px] font-medium text-[#CBD5E1] backdrop-blur-sm">
-                    {isSpeaking
-                      ? "Movimiento reactivo · Usa «Animado» para labios"
-                      : "Usa «Animado» para movimiento labial"}
-                  </span>
-                </div>
-              ) : (
-                <div className="flex h-full w-full flex-col items-center justify-center bg-[#0D1728] p-8 text-center">
-                  <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-[#06B6D4]/40 bg-[#06B6D4]/10 font-display text-2xl font-semibold text-[#67E8F9]">
-                    {currentPresenter.name.charAt(0)}
-                  </div>
-                  <p className="font-display text-lg font-semibold text-white">
-                    {currentPresenter.name}
-                  </p>
-                  <p className="mt-1 text-sm text-[#94A3B8]">{currentPresenter.roleLabel}</p>
-                </div>
-              )}
+              <AnimatedPresenter
+                persona={persona}
+                voiceState={voiceState}
+                ampLevel={ampLevel}
+                mouthOpen={mouthOpen}
+                bars={bars}
+              />
 
               {/* Subtle audio-reactive optical ring synced to real voice amplitude */}
               <div
@@ -415,7 +577,7 @@ export function PresenterStage({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs font-medium tracking-wide text-[#38BDF8]">
-                Vortex ID · Punta Alta · Sistema de Asistencia Médica
+                Vortex ID · Sistema de Asistencia Médica
               </p>
               <a
                 href={VORTEX_APP_URL}
@@ -423,7 +585,7 @@ export function PresenterStage({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E3A5F] bg-[#0B172A] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#67E8F9] transition-colors hover:border-[#06B6D4] hover:bg-[#11243E] hover:text-white"
               >
-                <span>Entrar al sistema</span>
+                <span>Entrar a Vortex ID</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>
