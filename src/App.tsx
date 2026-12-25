@@ -6,7 +6,6 @@ import { SpecsAndFaq } from "./components/SpecsAndFaq";
 import { DemoRequestSection } from "./components/DemoRequestSection";
 import { ShareQrSection } from "./components/ShareQrSection";
 import {
-  PRESENTERS,
   type ChatMessage,
   type PersonaId,
   type VoiceState,
@@ -16,6 +15,7 @@ import {
   downsampleFloat32,
   float32ToInt16Base64,
 } from "./lib/audioEngine";
+import { buildContextualGreeting } from "./lib/contextualGreeting";
 
 function nowLabel(): string {
   return new Date().toLocaleTimeString("es-ES", {
@@ -279,6 +279,7 @@ export default function App() {
       setVoiceState("thinking");
 
       try {
+        const contextual = buildContextualGreeting(activePersona);
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -286,6 +287,9 @@ export default function App() {
             message: cleaned,
             persona: activePersona,
             history: recentHistory,
+            timeGreeting: contextual.timeGreeting,
+            occasionTitle: contextual.occasion?.title ?? "",
+            occasionLine: contextual.occasion?.spokenLine ?? "",
           }),
         });
         const data = (await res.json()) as { reply?: string; error?: string };
@@ -314,23 +318,23 @@ export default function App() {
     [speakText]
   );
 
-  // Play curated welcome greeting with live TTS voice
+  // Play curated welcome greeting with live TTS voice (including local time-of-day & holiday)
   const handlePlayWelcome = useCallback(async () => {
     setErrorMsg(null);
     if (liveActiveRef.current) return;
     const activePersona = personaRef.current;
-    const profile = PRESENTERS[activePersona];
+    const contextual = buildContextualGreeting(activePersona);
 
     const assistantMsg: ChatMessage = {
       id: makeId(),
       role: "assistant",
       persona: activePersona,
-      text: profile.greetingText,
+      text: contextual.fullText,
       via: "voice",
       timestamp: nowLabel(),
     };
     setMessages((prev) => [...prev, assistantMsg]);
-    await speakText(profile.greetingText, activePersona);
+    await speakText(contextual.fullText, activePersona);
   }, [speakText]);
 
   // Switch between virtual human (Vega) and android (Atlas)
@@ -372,8 +376,17 @@ export default function App() {
       });
       micStreamRef.current = stream;
 
+      const contextual = buildContextualGreeting(personaRef.current);
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${protocol}//${window.location.host}/api/live?persona=${personaRef.current}`;
+      const params = new URLSearchParams({
+        persona: personaRef.current,
+        timeGreeting: contextual.timeGreeting,
+      });
+      if (contextual.occasion) {
+        params.set("occasionTitle", contextual.occasion.title);
+        params.set("occasionLine", contextual.occasion.spokenLine);
+      }
+      const wsUrl = `${protocol}//${window.location.host}/api/live?${params.toString()}`;
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 

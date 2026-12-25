@@ -154,10 +154,21 @@ app.post("/api/chat", async (req, res) => {
       { type: "user_input" as const, content: [{ type: "text" as const, text: message }] },
     ];
 
+    const timeGreeting =
+      typeof req.body?.timeGreeting === "string" ? req.body.timeGreeting.trim().slice(0, 40) : "";
+    const occasionTitle =
+      typeof req.body?.occasionTitle === "string" ? req.body.occasionTitle.trim().slice(0, 80) : "";
+    const occasionLine =
+      typeof req.body?.occasionLine === "string" ? req.body.occasionLine.trim().slice(0, 180) : "";
+
     const interaction = await ai.interactions.create({
       model: "gemini-helium",
       input: history.length > 0 ? inputSteps : message,
-      system_instruction: buildSystemInstruction(persona, "chat"),
+      system_instruction: buildSystemInstruction(
+        persona,
+        "chat",
+        timeGreeting ? { timeGreeting, occasionTitle, occasionLine } : undefined
+      ),
       generation_config: { thinking_level: "low" },
       store: false,
     });
@@ -373,6 +384,10 @@ server.on("upgrade", (req, socket, head) => {
 wss.on("connection", (clientWs: WebSocket, req) => {
   const url = new URL(req.url || "/api/live", "http://localhost");
   const initialPersona = parsePersona(url.searchParams.get("persona"));
+  const timeGreeting = (url.searchParams.get("timeGreeting") || "").trim().slice(0, 40);
+  const occasionTitle = (url.searchParams.get("occasionTitle") || "").trim().slice(0, 80);
+  const occasionLine = (url.searchParams.get("occasionLine") || "").trim().slice(0, 180);
+  const dateContext = timeGreeting ? { timeGreeting, occasionTitle, occasionLine } : undefined;
   const sendSafe = (payload: Record<string, unknown>) => {
     if (clientWs.readyState === WebSocket.OPEN) {
       clientWs.send(JSON.stringify(payload));
@@ -396,7 +411,7 @@ wss.on("connection", (clientWs: WebSocket, req) => {
         speechConfig: {
           voiceConfig: { prebuiltVoiceConfig: { voiceName: profile.voiceName } },
         },
-        systemInstruction: buildSystemInstruction(initialPersona, "live"),
+        systemInstruction: buildSystemInstruction(initialPersona, "live", dateContext),
       },
       callbacks: {
         onopen: () => {
@@ -460,9 +475,12 @@ wss.on("connection", (clientWs: WebSocket, req) => {
           audio: { data: chunk, mimeType: "audio/pcm;rate=16000" },
         });
       }
+      const openingPrefix = timeGreeting
+        ? `Comenzá exactamente diciendo "¡${timeGreeting}!"${occasionLine ? ` seguido de "${occasionLine}"` : ""}. `
+        : "";
       // Greet the user naturally when live session opens
       session.sendRealtimeInput({
-        text: `Saluda en español como ${profile.name} (${profile.roleLabel}) usando esta apertura de alto impacto: "Si mañana vos o alguien que querés tuviera una emergencia y no pudiera hablar, ¿quién le diría al médico su grupo sanguíneo, sus alergias o a quién llamar? Para esos segundos nació Vortex ID, un Sistema de Asistencia Médica con auxilio urgente gratuito, ficha médica verificada y llavero QR de regalo para quienes sostienen la red." Luego invita brevemente a hacer una pregunta por voz.`,
+        text: `${openingPrefix}Saluda en español como ${profile.name} (${profile.roleLabel}) usando esta apertura de alto impacto: "Si mañana vos o alguien que querés tuviera una emergencia y no pudiera hablar, ¿quién le diría al médico su grupo sanguíneo, sus alergias o a quién llamar? Para esos segundos nació Vortex ID, un Sistema de Asistencia Médica con auxilio urgente gratuito, ficha médica verificada y llavero QR de regalo para quienes sostienen la red." Luego invita brevemente a hacer una pregunta por voz.`,
       });
       return session;
     })

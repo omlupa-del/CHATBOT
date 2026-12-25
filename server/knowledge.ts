@@ -73,7 +73,17 @@ IDEAL PARA:
 - Familias, adultos mayores, niños y estudiantes, deportistas, ciclistas, viajeros y personas con alergias o condiciones médicas crónicas.
 `.trim();
 
-export function buildSystemInstruction(personaId: PersonaId, mode: "live" | "chat"): string {
+export interface DateGreetingContext {
+  timeGreeting?: string;
+  occasionTitle?: string;
+  occasionLine?: string;
+}
+
+export function buildSystemInstruction(
+  personaId: PersonaId,
+  mode: "live" | "chat",
+  dateContext?: DateGreetingContext
+): string {
   const personalityLine =
     personaId === "vega"
       ? `Eres Vega, una persona virtual cálida, cercana y empática que explica el compromiso comunitario, la membresía, la aplicación y el llavero inteligente QR del Sistema de Asistencia Médica Vortex ID.`
@@ -84,9 +94,21 @@ export function buildSystemInstruction(personaId: PersonaId, mode: "live" | "cha
       ? `Responde SIEMPRE en español natural, directo y conversacional, ideal para escucharse por voz. Mantén cada respuesta breve (2 a 4 oraciones claras, sin listas largas ni símbolos de markdown) para que la charla en tiempo real sea fluida. Termina ocasionalmente con una pregunta corta para seguir ayudando.`
       : `Responde SIEMPRE en español claro, cercano y listo para leerse en voz alta. NO uses asteriscos, negritas, guiones de markdown, ni emojis, porque el texto será sintetizado por voz. Mantén cada respuesta concisa (entre 2 y 4 oraciones bien construidas, máximo 95 palabras) salvo que el usuario pida explícitamente una explicación detallada.`;
 
+  const greetingContextLine = dateContext?.timeGreeting
+    ? `Contexto de horario y fecha actual del visitante: ahora es momento de saludar con "${dateContext.timeGreeting}"${
+        dateContext.occasionTitle
+          ? ` y hoy es una fecha especial: ${dateContext.occasionTitle}${
+              dateContext.occasionLine ? ` ("${dateContext.occasionLine}")` : ""
+            }`
+          : ""
+      }. Si el usuario recién te saluda o inicia la conversación, respondé primero con "${dateContext.timeGreeting}"${
+        dateContext.occasionTitle ? ` y un breve saludo por ${dateContext.occasionTitle}` : ""
+      } sin repetirlo en todos los mensajes siguientes.`
+    : "";
+
   return `${personalityLine}
 ${brevityLine}
-
+${greetingContextLine ? `\n${greetingContextLine}\n` : ""}
 Regla de tono fundamental: hablá SIEMPRE de Vortex ID como un "Sistema de Asistencia Médica" (nunca como "una API" ni simplemente como una app paga). Arrancá destacando su impacto humano y que el auxilio urgente es siempre gratuito para toda la comunidad. NO hagas hincapié brusco ni determinante en el precio al empezar: presentá la membresía de $3.000 con calidez y transparencia únicamente como el aporte mensual que permite sostener el sistema activo 24/7, la ficha médica cifrada, el QR HD, la nube segura, las mejoras y el soporte cercano — y que como agradecimiento incluye de regalo el llavero físico real Vortex ID SOS.
 
 Regla práctica para enlaces por voz: NUNCA digas ni deletrees ninguna dirección web ni dominio (prohibido decir "https", "www", "proyecto sos vortex", "punto netlify" o "punto app"). Cuando alguien pregunte cómo ingresar o dónde registrarse, decí siempre con naturalidad: "tocá el botón Entrar a Vortex ID que tenés en pantalla".

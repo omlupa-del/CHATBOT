@@ -23,6 +23,7 @@ import {
   type VoiceState,
 } from "../types/presenter";
 import type { VoiceAudioEngine } from "../lib/audioEngine";
+import { buildContextualGreeting } from "../lib/contextualGreeting";
 import { AnimatedPresenter } from "./AnimatedPresenter";
 
 interface PresenterStageProps {
@@ -233,6 +234,7 @@ export function PresenterStage({
   const mouthSmoothRef = useRef(0);
 
   const currentPresenter = PRESENTERS[persona];
+  const contextualGreeting = buildContextualGreeting(persona);
 
   useEffect(() => {
     if (mobileOnly) return;
@@ -367,8 +369,13 @@ export function PresenterStage({
                       {lastReply}
                     </p>
                   ) : (
-                    <p className="text-[#94A3B8]">
-                      Tocá «Escuchar» o escribí tu pregunta abajo.
+                    <p className="text-[#CBD5E1]">
+                      <span className="font-semibold text-[#38BDF8]">
+                        {contextualGreeting.openingPhrase}
+                      </span>{" "}
+                      <span className="text-[#94A3B8]">
+                        Tocá «Escuchar» o escribí tu pregunta abajo.
+                      </span>
                     </p>
                   )}
                 </div>
@@ -726,8 +733,13 @@ export function PresenterStage({
             <div className="transcript-scroll max-h-[290px] flex-1 space-y-4 overflow-y-auto px-5 py-4 lg:max-h-[320px]">
               {messages.length === 0 && !liveInputDraft && !liveOutputDraft ? (
                 <div className="flex h-full min-h-[160px] flex-col justify-center gap-2 py-4">
+                  {contextualGreeting.occasion && (
+                    <p className="text-xs font-medium tracking-wide text-[#38BDF8]">
+                      {contextualGreeting.occasion.title} · {contextualGreeting.timeGreeting}
+                    </p>
+                  )}
                   <p className="text-sm font-medium leading-relaxed text-[#F1F5F9]">
-                    {currentPresenter.greetingText}
+                    {contextualGreeting.fullText}
                   </p>
                   <p className="text-xs text-[#94A3B8]">
                     Pulsa «Hablar en vivo» para usar tu micrófono o selecciona una pregunta rápida
