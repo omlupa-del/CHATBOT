@@ -478,9 +478,9 @@ wss.on("connection", (clientWs: WebSocket, req) => {
       const openingPrefix = timeGreeting
         ? `Comenzá exactamente diciendo "¡${timeGreeting}!"${occasionLine ? ` seguido de "${occasionLine}"` : ""}. `
         : "";
-      // Greet the user naturally when live session opens
+      // Greet the user naturally when live session opens, introducing name & role first
       session.sendRealtimeInput({
-        text: `${openingPrefix}Saluda en español como ${profile.name} (${profile.roleLabel}) usando esta apertura de alto impacto: "Si mañana vos o alguien que querés tuviera una emergencia y no pudiera hablar, ¿quién le diría al médico su grupo sanguíneo, sus alergias o a quién llamar? Para esos segundos nació Vortex ID, un Sistema de Asistencia Médica con auxilio urgente gratuito, ficha médica verificada y llavero QR de regalo para quienes sostienen la red." Luego invita brevemente a hacer una pregunta por voz.`,
+        text: `${openingPrefix}Luego presentate en español usando exactamente este mensaje natural de apertura: "${profile.greetingText}" No agregues otra despedida ni repitas tu nombre.`,
       });
       return session;
     })

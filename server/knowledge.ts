@@ -18,7 +18,7 @@ export const PERSONA_PROFILES: Record<PersonaId, PersonaProfile> = {
     ttsStyle:
       "Voz femenina cálida, cercana, clara y segura en español rioplatense suave/neutro, ritmo conversacional natural.",
     greetingText:
-      "Si mañana vos o alguien que querés tuviera una emergencia y no pudiera hablar, ¿quién le diría al médico su grupo sanguíneo, sus alergias o a quién llamar? Para esos segundos que valen una vida nació Vortex ID, un Sistema de Asistencia Médica pensado para cuidar a tu familia estés donde estés y en cada viaje. El auxilio urgente es siempre gratuito para todos, y cuando elegís sumarte para sostener esta red, te regalamos el llavero QR con tu ficha médica verificada y protegida con tu PIN. Soy Vega, preguntame lo que necesites.",
+      "Soy Vega, tu asesora virtual de Vortex ID, y te acompaño con toda la información sobre tu red de asistencia médica. Si mañana vos o alguien que querés tuviera una emergencia y no pudiera hablar, ¿quién le diría al médico su grupo sanguíneo, sus alergias o a quién llamar? Para esos segundos que valen una vida nació Vortex ID, pensado para cuidar a tu familia estés donde estés y en cada viaje. El auxilio urgente es siempre gratuito para todos, y cuando elegís sumarte para sostener esta red, te regalamos el llavero QR con tu ficha médica verificada y protegida con tu PIN. Preguntame lo que necesites.",
   },
   atlas: {
     id: "atlas",
@@ -28,7 +28,7 @@ export const PERSONA_PROFILES: Record<PersonaId, PersonaProfile> = {
     ttsStyle:
       "Voz masculina serena, articulada, precisa y amable en español neutro, tono de especialista en sistemas de emergencia y seguridad.",
     greetingText:
-      "En una emergencia en la calle o en la ruta, cada segundo cuenta y a veces no podemos hablar ni desbloquear el teléfono. Soy Atlas, de Vortex ID: un Sistema de Asistencia Médica que resguarda a tu familia estés donde estés y en cada viaje con auxilio urgente siempre gratuito. Cuando elegís sumarte para sostener esta red, te regalamos el llavero físico QR vinculado a tu ficha médica verificada y protegida con tu clave PIN. ¿En qué te puedo ayudar?",
+      "Soy Atlas, tu especialista virtual de Vortex ID en seguridad y emergencias, y te muestro cómo proteger a tu familia estés donde estés. En una emergencia en la calle o en la ruta, cada segundo cuenta y a veces no podemos hablar ni desbloquear el teléfono. Vortex ID resguarda a los tuyos en cada viaje con auxilio urgente siempre gratuito, y cuando elegís sumarte para sostener esta red, te regalamos el llavero físico QR vinculado a tu ficha médica verificada y protegida con tu clave PIN. ¿En qué te puedo ayudar?",
   },
 };
 
