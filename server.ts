@@ -587,9 +587,41 @@ async function startServer() {
   const isProd = process.env.NODE_ENV === "production" && fs.existsSync(distDir);
 
   if (isProd) {
-    app.use(express.static(distDir));
-    app.get("*", (_req, res) => {
-      res.sendFile(path.join(distDir, "index.html"));
+    const indexHtmlPath = path.join(distDir, "index.html");
+    const rawIndexHtml = fs.existsSync(indexHtmlPath)
+      ? fs.readFileSync(indexHtmlPath, "utf8")
+      : "";
+    app.use(express.static(distDir, { index: false }));
+    app.get("*", (req, res) => {
+      if (!rawIndexHtml) {
+        res.sendFile(indexHtmlPath);
+        return;
+      }
+      const protoHeader = String(req.headers["x-forwarded-proto"] || req.protocol || "https")
+        .split(",")[0]
+        .trim()
+        .toLowerCase();
+      const proto = protoHeader === "http" ? "http" : "https";
+      const rawHost = String(req.headers["x-forwarded-host"] || req.get("host") || "")
+        .split(",")[0]
+        .trim();
+      const safeHost = /^[a-z0-9.:-]+$/i.test(rawHost) ? rawHost : "";
+      if (!safeHost) {
+        res.type("html").send(rawIndexHtml);
+        return;
+      }
+      const origin = `${proto}://${safeHost}`;
+      const absoluteLogoUrl = `${origin}/assets/aistudio/WhatsApp_Image_2026-11-19_at_18.31.07_7af786a3.jpeg`;
+      const html = rawIndexHtml
+        .replace(
+          /content="\/assets\/aistudio\/WhatsApp_Image_2026-11-19_at_18\.31\.07_7af786a3\.jpeg"/g,
+          `content="${absoluteLogoUrl}"`
+        )
+        .replace(
+          `<meta property="og:type" content="website" />`,
+          `<meta property="og:type" content="website" />\n    <meta property="og:url" content="${origin}/" />`
+        );
+      res.type("html").send(html);
     });
   } else {
     const { createServer: createViteServer } = await import("vite");

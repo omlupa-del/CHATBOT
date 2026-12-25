@@ -65,6 +65,10 @@ export const QUICK_PROMPTS = [
     question: "¿Cómo funcionan el Control de Identidad con foto y la Distinción de Validez Verificada (grupo sanguíneo y donante INCUCAI)?",
   },
   {
+    label: "QR en pantalla bloqueada",
+    question: "¿Cómo funciona el QR en pantalla bloqueada y cómo lo coloco paso a paso como fondo en Android o iPhone?",
+  },
+  {
     label: "Modo Viajero y alertas",
     question: "¿Qué informa el Modo Viajero sobre el clima, alertas meteorológicas, hospitales, comisarías y farmacias según mi ubicación?",
   },
@@ -93,6 +97,14 @@ export const FAQ_ITEMS = [
   {
     q: "¿Cómo protegen la confidencialidad de mis datos médicos en la aplicación?",
     a: "Tu ficha médica cifrada está resguardada con tu clave PIN personal. Solo vos podés cargar, confirmar o modificar tus datos, alergias, medicación y contactos en proyectososvortexid.netlify.app sin necesidad de cambiar tu llavero.",
+  },
+  {
+    q: "¿Pueden escanear mi ficha médica si mi celular está bloqueado con clave?",
+    a: "Sí: mientras el teléfono tiene batería, los rescatistas escanean tu QR directo desde la pantalla de bloqueo sin necesitar tu contraseña, huella ni rostro, mientras tus mensajes, fotos y cuentas bancarias siguen 100% protegidos. Y si el celular se queda sin batería o se apaga la pantalla, te respalda tu llavero físico QR que no necesita carga.",
+  },
+  {
+    q: "¿Cómo coloco el QR como fondo de pantalla de bloqueo en Android o iPhone?",
+    a: "Primero guardás tu imagen QR HD en tu galería desde la aplicación. En Android abrís la foto, tocás los tres puntos, elegís «Establecer como fondo de pantalla» y luego «Pantalla de bloqueo». En iPhone abrís la foto, tocás Compartir, «Fondo de pantalla», la centrás para que el reloj no tape el QR y la dejás solo en «Pantalla de bloqueo». Luego probá escanearla con otro celular.",
   },
   {
     q: "¿Qué ofrece el Modo Viajero cuando salgo de viaje?",

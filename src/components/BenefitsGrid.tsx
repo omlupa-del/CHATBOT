@@ -125,22 +125,24 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
           <div className="flex flex-1 flex-col justify-between gap-4 p-6 sm:flex-row sm:items-end sm:p-7">
             <div>
               <p className="font-mono text-xs font-medium text-[#38BDF8] tabular-nums">
-                Obsequio para quienes sostienen el sistema
+                Doble Acceso Vital · Llavero QR + Pantalla de Bloqueo
               </p>
               <h3 className="mt-1 font-display text-xl font-semibold tracking-tight text-white">
-                Llevá tu escudo personal siempre con vos
+                Escaneable aunque tu celular esté bloqueado
               </h3>
-              <p className="mt-2 max-w-[56ch] text-sm leading-relaxed text-[#B4C0D3]">
-                Tu apoyo mantiene vivo este Sistema de Asistencia Médica para toda la comunidad.
-                Como agradecimiento por tu alta, te obsequiamos el llavero físico real Vortex ID
-                SOS con el código QR de tu ficha clínica para tus llaves, mochila o bolso.
+              <p className="mt-2 max-w-[58ch] text-sm leading-relaxed text-[#B4C0D3]">
+                Al asociar tu llavero físico de regalo, también ponés tu QR clínico como fondo de
+                pantalla de bloqueo. Mientras el celular tiene batería, los rescatistas lo escanean{" "}
+                <strong className="font-medium text-white">sin necesitar tu contraseña</strong>,
+                dejando tus chats, fotos y cuentas protegidos. Y si se queda sin batería y la
+                pantalla se apaga, tu llavero físico QR sigue disponible para escanear.
               </p>
             </div>
             <button
               type="button"
               onClick={() =>
                 onAskAboutBenefit(
-                  "¿Cómo funciona el regalo del llavero físico numerado con la membresía de $3.000 y cómo lo vinculo a mi historia clínica?"
+                  "Explicame cómo funciona el QR en la pantalla de bloqueo sin clave y cómo lo pongo paso a paso de fondo de pantalla en Android y iPhone."
                 )
               }
               className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs font-medium text-[#38BDF8] transition-colors hover:text-[#7DD3FC]"
