@@ -132,10 +132,11 @@ export function BenefitsGrid({ persona, onAskAboutBenefit }: BenefitsGridProps) 
               </h3>
               <p className="mt-2 max-w-[58ch] text-sm leading-relaxed text-[#B4C0D3]">
                 Al asociar tu llavero físico de regalo, también ponés tu QR clínico como fondo de
-                pantalla de bloqueo. Mientras el celular tiene batería, los rescatistas lo escanean{" "}
+                pantalla de bloqueo. Mientras tenga batería —aunque esté en reposo— al tocarla se
+                enciende y lo escanean{" "}
                 <strong className="font-medium text-white">sin necesitar tu contraseña</strong>,
-                dejando tus chats, fotos y cuentas protegidos. Y si se queda sin batería y la
-                pantalla se apaga, tu llavero físico QR sigue disponible para escanear.
+                dejando tus chats, fotos y cuentas protegidos. Solo si se queda sin batería o se
+                rompe no enciende: ahí te respalda tu llavero físico QR.
               </p>
             </div>
             <button

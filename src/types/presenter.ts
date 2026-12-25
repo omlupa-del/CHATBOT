@@ -99,8 +99,8 @@ export const FAQ_ITEMS = [
     a: "Tu ficha médica cifrada está resguardada con tu clave PIN personal. Solo vos podés cargar, confirmar o modificar tus datos, alergias, medicación y contactos en proyectososvortexid.netlify.app sin necesidad de cambiar tu llavero.",
   },
   {
-    q: "¿Pueden escanear mi ficha médica si mi celular está bloqueado con clave?",
-    a: "Sí: mientras el teléfono tiene batería, los rescatistas escanean tu QR directo desde la pantalla de bloqueo sin necesitar tu contraseña, huella ni rostro, mientras tus mensajes, fotos y cuentas bancarias siguen 100% protegidos. Y si el celular se queda sin batería o se apaga la pantalla, te respalda tu llavero físico QR que no necesita carga.",
+    q: "¿Pueden escanear mi ficha médica si la pantalla se apaga, está bloqueada o sin batería?",
+    a: "Si el celular tiene batería y solo entró en reposo o está bloqueado, sí: al tocar la pantalla o el botón lateral se enciende y escanean tu QR sin pedir tu clave, huella ni rostro (y tus chats, fotos y cuentas siguen cerrados). Si el celular se queda sin batería (descargado) o se rompe, la pantalla no enciende y es imposible escanearlo: ahí la única opción es tu llavero físico impreso Vortex ID.",
   },
   {
     q: "¿Cómo coloco el QR como fondo de pantalla de bloqueo en Android o iPhone?",

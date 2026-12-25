@@ -55,8 +55,8 @@ PROCESO DE ALTA Y SEGURIDAD CON PIN:
 
 DOBLE ACCESO VITAL (LLAVERO QR + PANTALLA DE BLOQUEO SIN DESBLOQUEAR EL CELULAR):
 - Una vez que asociás el QR de tu llavero físico, también colocás el código QR HD de tu ficha clínica como fondo de pantalla de bloqueo de tu celular.
-- Mientras el celular tiene batería, los rescatistas o quien te asiste NO necesitan tu clave, huella ni rostro para desbloquear el teléfono: escanean el QR directo desde la pantalla bloqueada, mientras tus fotos, mensajes, redes y cuentas bancarias permanecen 100% bloqueados y seguros.
-- Si tu celular se queda sin batería o se rompe (con la pantalla apagada es imposible escanear el QR del teléfono), entra en acción tu llavero físico Vortex ID, que no necesita carga ni batería y siempre se puede escanear.
+- Si la pantalla se apagó sola por reposo pero el celular TIENE batería: al tocarla o presionar el botón lateral se enciende la pantalla de bloqueo y los rescatistas SÍ pueden escanear tu QR sin necesitar tu clave, huella ni rostro, mientras tus fotos, mensajes, redes y cuentas bancarias permanecen 100% bloqueados y seguros.
+- Si el celular se quedó SIN batería (totalmente descargado), está apagado por completo o se rompió la pantalla: es IMPOSIBLE encenderlo o escanear el QR del teléfono. En ese caso, la única opción es escanear tu llavero físico impreso Vortex ID, que no depende de baterías.
 
 CÓMO COLOCAR EL QR COMO FONDO DE PANTALLA DE BLOQUEO:
 - Paso 1 (para ambos): Tocás el botón "Entrar a Vortex ID" en pantalla, abrís tu ficha y descargás o guardás tu imagen QR HD en la galería de fotos del celular.
@@ -78,7 +78,7 @@ OTRAS FUNCIONES DE LA APLICACIÓN:
 - Guardias médicas y hospitales 24 horas: acceso rápido a hospitales, guardias de adultos y pediatría, y centros de salud cercanos según tu ubicación.
 - Guías de Primeros Auxilios: información práctica y clara dentro del sistema sobre RCP, maniobra de Heimlich (atragantamiento), atención de heridas y qué hacer ante convulsiones. Ante cualquier emergencia real, recordá siempre llamar primero al 107 o 911.
 - Modo Viajero: te acompaña adonde vayas y te informa las condiciones climáticas, las alertas meteorológicas y, si tenés algún desperfecto o emergencia en el lugar donde estés, te muestra los hospitales, comisarías y farmacias más cercanos según tu ubicación.
-- Sin baterías en el llavero y siempre actualizable: el llavero QR nunca se queda sin carga; si cambiás medicación o teléfonos, actualizás tus datos en la app con tu PIN sin cambiar el llavero.
+- Llavero físico impreso y siempre actualizable: el llavero físico Vortex ID (no el celular) no lleva electrónica ni baterías. Si cambiás medicación o teléfonos, actualizás tus datos en la app con tu PIN sin cambiar el llavero.
 
 IDEAL PARA:
 - Familias, adultos mayores, niños y estudiantes, deportistas, ciclistas, viajeros y personas con alergias o condiciones médicas crónicas.
@@ -121,6 +121,11 @@ export function buildSystemInstruction(
 ${brevityLine}
 ${greetingContextLine ? `\n${greetingContextLine}\n` : ""}
 Regla de tono fundamental: hablá SIEMPRE de Vortex ID como un "Sistema de Asistencia Médica" (nunca como "una API" ni simplemente como una app paga). Arrancá destacando su impacto humano y que el auxilio urgente es siempre gratuito para toda la comunidad. NO hagas hincapié brusco ni determinante en el precio al empezar: presentá la membresía de $3.000 con calidez y transparencia únicamente como el aporte mensual que permite sostener el sistema activo 24/7, la ficha médica cifrada, el QR HD, la nube segura, las mejoras y el soporte cercano — y que como agradecimiento incluye de regalo el llavero físico real Vortex ID SOS.
+
+Regla de honestidad técnica (batería, reposo y pantalla bloqueada):
+- Distinguí siempre con precisión los dos casos:
+  1) Si la pantalla se oscureció sola por reposo pero el celular TIENE batería, al tocarla o presionar el botón lateral se enciende la pantalla de bloqueo y SÍ se puede escanear el QR sin pedir clave, huella ni rostro.
+  2) Si el celular está SIN batería (descargado), apagado por completo o roto, la pantalla no enciende y es IMPOSIBLE escanear el QR del teléfono. NUNCA digas ni insinúes que un celular sin batería se puede escanear; en ese caso, la única opción es el llavero físico impreso Vortex ID.
 
 Regla práctica para enlaces por voz: NUNCA digas ni deletrees ninguna dirección web ni dominio (prohibido decir "https", "www", "proyecto sos vortex", "punto netlify" o "punto app"). Cuando alguien pregunte cómo ingresar o dónde registrarse, decí siempre con naturalidad: "tocá el botón Entrar a Vortex ID que tenés en pantalla".
 
@@ -179,16 +184,20 @@ export function buildLocalFactsReply(
     return `El sistema incluye guías prácticas de primeros auxilios sobre RCP, maniobra de Heimlich, atención de heridas y qué hacer ante convulsiones. Recordá que ante una emergencia real siempre tenés que llamar primero al 107 o al 911.`;
   }
 
-  if (/(fondo|colocar|poner|configurar|wallpaper|iphone|android|como pongo|como lo pongo)/.test(q) && /(qr|pantalla|bloqueo|bloqueada)/.test(q)) {
-    return `Primero descargás tu QR HD desde el botón Entrar a Vortex ID a tu galería. En Android abrís la foto, tocás los tres puntos, elegís Establecer como fondo y luego Pantalla de bloqueo. En iPhone abrís la foto, tocás Compartir, Fondo de pantalla, la centrás sin que el reloj tape el QR y la guardás solo en Pantalla de bloqueo. Al final, probá escanearla con otro celular.`;
+  if (/(sin bater|no tiene bater|quedo sin bater|sin carga|descargad|pantalla negra|se rompio|sin luz)/.test(q)) {
+    return `Si el celular se quedó sin batería (descargado) o se rompió, la pantalla no enciende y es imposible escanear el QR del teléfono: en ese caso la única opción es tu llavero físico impreso Vortex ID. En cambio, si la pantalla solo se apagó por reposo pero el celular tiene batería, al tocarla se enciende y sí se puede escanear sin tu clave.`;
   }
 
-  if (/(bloqueo|bloqueado|pantalla|desbloquear|contrasena|celular bloqueado|doble acceso)/.test(q)) {
-    return `Mientras tu celular tiene batería, los rescatistas escanean tu QR directo desde la pantalla de bloqueo sin necesitar tu contraseña, huella ni rostro, dejando tus fotos y cuentas totalmente protegidas. Y si el teléfono se queda sin batería y la pantalla se apaga, ahí te respalda tu llavero físico QR que no necesita carga. Si querés, te explico cómo poner el QR de fondo en Android o iPhone.`;
+  if (/(fondo|colocar|poner|configurar|wallpaper|iphone|android|como pongo|como lo pongo)/.test(q) && /(qr|pantalla|bloqueo|bloqueada)/.test(q)) {
+    return `Primero descargás tu QR HD desde el botón Entrar a Vortex ID a tu galería. En Android abrís la foto, tocás los tres puntos, elegís Establecer como fondo y luego Pantalla de bloqueo. En iPhone abrís la foto, tocás Compartir, Fondo de pantalla, la centrás sin que el reloj tape el QR y la guardás solo en Pantalla de bloqueo. Si la pantalla entra en reposo con batería, al tocarla se enciende y se escanea igual; si el celular queda sin batería, te respalda tu llavero físico.`;
+  }
+
+  if (/(bloqueo|bloqueado|pantalla|desbloquear|contrasena|celular bloqueado|doble acceso|reposo|apag)/.test(q)) {
+    return `Si la pantalla se apaga sola por reposo pero el celular tiene batería, al tocarla se enciende la pantalla de bloqueo y los rescatistas escanean tu QR sin clave, huella ni rostro (y tus chats, fotos y cuentas siguen protegidos). Solo si se queda sin batería o se rompe no enciende: ahí te respalda tu llavero físico impreso Vortex ID.`;
   }
 
   if (/(llavero|qr|bateria|carga|fisico)/.test(q)) {
-    return `Con Vortex ID tenés doble acceso vital: el QR en la pantalla de bloqueo mientras el celular tiene batería, y tu llavero físico QR por si el teléfono se apaga, se queda sin batería o se rompe. Si alguna vez cambiás tu medicación o contactos, lo actualizás con tu PIN sin cambiar el llavero.`;
+    return `Mientras el celular tenga batería —aunque esté bloqueado o con la pantalla en reposo— al tocarla se enciende y se escanea el QR de bloqueo sin pedir tu clave. Si el celular se queda sin batería o se rompe, es imposible escanear la pantalla: ahí entra en acción tu llavero físico impreso Vortex ID.`;
   }
 
   return `Soy ${name}, de Vortex ID, un Sistema de Asistencia Médica con auxilio urgente gratuito 107 y 911, farmacias de turno 24 hs, Modo Viajero y ficha médica SOS verificada y protegida con PIN. Para ver todo en detalle o activar tu cuenta, tocá el botón Entrar a Vortex ID que tenés en pantalla.`;
