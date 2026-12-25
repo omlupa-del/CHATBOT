@@ -13,6 +13,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import {
+  ASSETS,
   PRESENTERS,
   QUICK_PROMPTS,
   HERO_SPECS,
@@ -55,6 +56,152 @@ const STATE_LABELS: Record<VoiceState, string> = {
   thinking: "Preparando respuesta...",
   speaking: "Respondiendo por voz",
 };
+
+const IDLE_BARS: number[] = Array(12).fill(0.08);
+
+interface DualPresenterStageProps {
+  persona: PersonaId;
+  onSelectPersona: (id: PersonaId) => void;
+  voiceState: VoiceState;
+  ampLevel: number;
+  mouthOpen: number;
+  bars: number[];
+  compact?: boolean;
+}
+
+function DualPresenterStage({
+  persona,
+  onSelectPersona,
+  voiceState,
+  ampLevel,
+  mouthOpen,
+  bars,
+  compact = false,
+}: DualPresenterStageProps) {
+  const isSpeaking = voiceState === "speaking";
+  const isListening = voiceState === "listening" || voiceState === "recording";
+
+  return (
+    <div className="relative flex h-full w-full flex-col bg-[#070D19]">
+      {/* Shared Vortex ID Logo Badge (top-center, never covers either face) */}
+      <div className="pointer-events-none absolute top-2.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-[#1E3A5F]/90 bg-[#060B14]/90 px-2.5 py-1 shadow-md backdrop-blur-sm">
+        <img
+          src={ASSETS.vortexLogo}
+          alt="Logo oficial Vortex ID"
+          referrerPolicy="no-referrer"
+          className="h-5 w-5 rounded object-cover"
+        />
+        <span className="font-display text-[11px] font-semibold tracking-wide whitespace-nowrap text-white">
+          VORTEX <span className="text-[#38BDF8]">ID</span>
+        </span>
+      </div>
+
+      {/* Dual Side-by-Side Animated Characters */}
+      <div
+        className={`grid flex-1 grid-cols-2 gap-2 px-2 pb-2 ${compact ? "pt-11" : "pt-12"}`}
+      >
+        {(["vega", "atlas"] as PersonaId[]).map((id) => {
+          const item = PRESENTERS[id];
+          const active = persona === id;
+          const activeGlow =
+            active && isSpeaking
+              ? 0.35 + ampLevel * 0.55
+              : active && isListening
+                ? 0.45
+                : active
+                  ? 0.25
+                  : 0;
+
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onSelectPersona(id)}
+              aria-pressed={active}
+              aria-label={`Elegir a ${item.name}, ${item.roleLabel}`}
+              className={`group relative flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06B6D4] ${
+                compact ? "min-h-[215px]" : "min-h-[300px] lg:min-h-[360px]"
+              } ${
+                active
+                  ? "border-[#06B6D4] bg-[#0B172A] shadow-[0_0_22px_rgba(6,182,212,0.22)]"
+                  : "border-[#1E2E47] bg-[#08101E] opacity-75 hover:border-[#38BDF8]/65 hover:opacity-100"
+              }`}
+            >
+              <div className="relative flex-1 w-full overflow-hidden">
+                <AnimatedPresenter
+                  persona={id}
+                  showChrome={false}
+                  voiceState={active ? voiceState : "idle"}
+                  ampLevel={active ? ampLevel : 0}
+                  mouthOpen={active ? mouthOpen : 0}
+                  bars={active ? bars : IDLE_BARS}
+                />
+
+                {/* Audio-reactive highlight border on active presenter */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-t-xl border-2 border-[#38BDF8] transition-opacity duration-150"
+                  style={{ opacity: activeGlow }}
+                />
+
+                {/* Subtle bottom gradient so name stays crisp */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#060B14]/95 via-[#060B14]/55 to-transparent" />
+              </div>
+
+              <div
+                className={`flex items-center justify-between gap-1.5 border-t px-2.5 py-2 ${
+                  active
+                    ? "border-[#06B6D4]/45 bg-[#0C1D33]"
+                    : "border-[#1A2940] bg-[#081120]"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        active ? "bg-[#38BDF8]" : "bg-[#475569]"
+                      }`}
+                    />
+                    <span className="truncate font-display text-sm font-semibold text-white">
+                      {item.name}
+                    </span>
+                  </div>
+                  <p className="truncate pl-3.5 text-[10px] text-[#94A3B8]">
+                    {item.roleLabel}
+                  </p>
+                </div>
+                <span
+                  className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-semibold tracking-wide ${
+                    active
+                      ? "bg-[#0891B2]/30 text-[#7DD3FC]"
+                      : "bg-[#132036] text-[#94A3B8] group-hover:text-white"
+                  }`}
+                >
+                  {active ? (isSpeaking ? "Habla" : "Activo") : "Elegir"}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Shared QR Keychain Emblem tucked neatly at lower seam between both presenters */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-[52px] left-1/2 z-20 w-[44px] -translate-x-1/2 overflow-hidden rounded-lg border border-[#38BDF8]/50 bg-[#060B14]/92 p-0.5 shadow-[0_6px_18px_rgba(6,182,212,0.28)] sm:w-[48px]"
+      >
+        <div className="aspect-[3/4.2] w-full overflow-hidden rounded-md bg-[#050A12]">
+          <img
+            src={ASSETS.vortexKeychain}
+            alt="Llavero QR Vortex ID"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover object-left"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function PresenterStage({
   persona,
@@ -149,50 +296,38 @@ export function PresenterStage({
         className="flex min-h-[100dvh] w-full flex-col bg-[#060B14]"
       >
         <div className="relative flex flex-1 flex-col overflow-hidden bg-[#0B1424]">
-          <div className="relative flex-1 overflow-hidden bg-[#0A1322]">
-            <AnimatedPresenter
-              persona={persona}
-              voiceState={voiceState}
-              ampLevel={ampLevel}
-              mouthOpen={mouthOpen}
-              bars={bars}
-            />
+          <div className="relative flex flex-1 flex-col overflow-hidden bg-[#0A1322]">
+            <div className="flex-1 overflow-hidden">
+              <DualPresenterStage
+                persona={persona}
+                onSelectPersona={onSelectPersona}
+                voiceState={voiceState}
+                ampLevel={ampLevel}
+                mouthOpen={mouthOpen}
+                bars={bars}
+                compact
+              />
+            </div>
 
-            {/* Subtle audio-reactive optical ring synced to real voice amplitude */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 border-2 border-[#06B6D4] transition-opacity duration-150"
-              style={{
-                opacity: isSpeaking
-                  ? 0.22 + ampLevel * 0.58
-                  : voiceState === "listening"
-                    ? 0.3
-                    : 0,
-              }}
-            />
-
-            {/* Quiet bottom gradient for presenter name & waveform */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#060B14]/92 via-[#060B14]/45 to-transparent" />
-
-            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-white">
-              <div className="min-w-0">
-                <p className="text-xs text-[#CBD5E1]">{STATE_LABELS[voiceState]}</p>
-                <p className="mt-0.5 font-display text-2xl font-semibold tracking-tight text-white">
-                  {currentPresenter.name}
-                </p>
-              </div>
+            {/* Compact active-speaker status + real-time audio waveform strip */}
+            <div className="flex items-center justify-between gap-3 border-t border-[#1E2E47] bg-[#081222] px-4 py-2 text-white">
+              <p className="truncate text-[11px] text-[#CBD5E1]">
+                <span className="font-semibold text-[#38BDF8]">{currentPresenter.name}</span>
+                <span aria-hidden="true"> · </span>
+                <span>{STATE_LABELS[voiceState]}</span>
+              </p>
               <div
                 aria-label="Nivel de voz en tiempo real"
-                className="flex h-8 shrink-0 items-center gap-[3px]"
+                className="flex h-5 shrink-0 items-center gap-[2.5px]"
               >
                 {bars.map((val, i) => (
                   <span
                     key={i}
-                    className="w-[3px] rounded-full bg-[#38BDF8] transition-transform duration-75 will-change-transform"
+                    className="w-[2.5px] rounded-full bg-[#38BDF8] transition-transform duration-75 will-change-transform"
                     style={{
-                      height: "28px",
+                      height: "18px",
                       opacity: voiceState === "idle" ? 0.3 : 0.95,
-                      transform: `scaleY(${voiceState === "idle" ? 0.16 : val})`,
+                      transform: `scaleY(${voiceState === "idle" ? 0.18 : val})`,
                     }}
                   />
                 ))}
@@ -313,29 +448,9 @@ export function PresenterStage({
               </button>
             </form>
 
-            <div
-              role="tablist"
-              aria-label="Elegir tipo de presentador"
-              className="grid grid-cols-2 gap-1 rounded-lg bg-[#060B14] p-1"
-            >
-              {(["vega", "atlas"] as PersonaId[]).map((id) => {
-                const p = PRESENTERS[id];
-                const active = persona === id;
-                return (
-                  <button
-                    key={id}
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => onSelectPersona(id)}
-                    className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                      active ? "bg-[#152238] text-white" : "text-[#94A3B8] hover:text-white"
-                    }`}
-                  >
-                    {p.name} · {p.roleLabel}
-                  </button>
-                );
-              })}
-            </div>
+            <p className="text-center text-[11px] text-[#94A3B8]">
+              Tocá a Vega o a Atlas arriba para elegir con quién hablar
+            </p>
 
             <div className="flex items-center gap-2">
               <button
@@ -422,54 +537,38 @@ export function PresenterStage({
         {/* Left Dominant Focal Anchor: Animated Virtual Presenter Stage */}
         <div className="flex flex-col justify-between gap-4 lg:col-span-5">
           <div className="relative flex flex-1 flex-col overflow-hidden rounded-2xl border border-[#1E2E47] bg-[#0B1424]">
-            <div className="relative aspect-[3/3.5] w-full overflow-hidden bg-[#0A1322] lg:aspect-auto lg:min-h-[440px] lg:flex-1">
-              <AnimatedPresenter
-                persona={persona}
-                voiceState={voiceState}
-                ampLevel={ampLevel}
-                mouthOpen={mouthOpen}
-                bars={bars}
-              />
+            <div className="relative flex w-full flex-1 flex-col overflow-hidden bg-[#0A1322]">
+              <div className="flex-1 overflow-hidden">
+                <DualPresenterStage
+                  persona={persona}
+                  onSelectPersona={onSelectPersona}
+                  voiceState={voiceState}
+                  ampLevel={ampLevel}
+                  mouthOpen={mouthOpen}
+                  bars={bars}
+                />
+              </div>
 
-              {/* Subtle audio-reactive optical ring synced to real voice amplitude */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-[#06B6D4] transition-opacity duration-150"
-                style={{
-                  opacity: isSpeaking
-                    ? 0.22 + ampLevel * 0.58
-                    : voiceState === "listening"
-                      ? 0.3
-                      : 0,
-                }}
-              />
-
-              {/* Measured dark contrast scrim for legible identity & waveform */}
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#060B14]/90 via-[#060B14]/45 to-transparent" />
-
-              <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-white">
+              {/* Active Presenter Status + Live Audio-Reactive Bars */}
+              <div className="flex items-center justify-between gap-4 border-t border-[#1E2E47] bg-[#081222] px-4 py-2.5 text-white">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-xs text-[#CBD5E1]">
-                    <span>{currentPresenter.roleLabel}</span>
+                    <span className="font-semibold text-[#38BDF8]">{currentPresenter.name}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{STATE_LABELS[voiceState]}</span>
+                    <span className="truncate">{STATE_LABELS[voiceState]}</span>
                   </div>
-                  <p className="mt-0.5 font-display text-2xl font-semibold tracking-tight text-white">
-                    {currentPresenter.name}
-                  </p>
                 </div>
 
-                {/* Live Audio-Reactive Bars */}
                 <div
                   aria-label="Nivel de voz en tiempo real"
-                  className="flex h-8 shrink-0 items-center gap-[3px]"
+                  className="flex h-6 shrink-0 items-center gap-[3px]"
                 >
                   {bars.map((val, i) => (
                     <span
                       key={i}
                       className="w-[3px] rounded-full bg-[#38BDF8] transition-transform duration-75 will-change-transform"
                       style={{
-                        height: "28px",
+                        height: "22px",
                         opacity: voiceState === "idle" ? 0.3 : 0.95,
                         transform: `scaleY(${voiceState === "idle" ? 0.16 : val})`,
                       }}
@@ -479,33 +578,13 @@ export function PresenterStage({
               </div>
             </div>
 
-            {/* Presenter Selector & Primary Voice Controls */}
-            <div className="flex flex-col gap-3 border-t border-[#1E2E47] bg-[#0B1424] p-4">
-              <div
-                role="tablist"
-                aria-label="Elegir tipo de presentador"
-                className="grid grid-cols-2 gap-1 rounded-lg bg-[#060B14] p-1"
-              >
-                {(["vega", "atlas"] as PersonaId[]).map((id) => {
-                  const p = PRESENTERS[id];
-                  const active = persona === id;
-                  return (
-                    <button
-                      key={id}
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => onSelectPersona(id)}
-                      className={`cursor-pointer rounded-md px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06B6D4] ${
-                        active
-                          ? "bg-[#152238] text-white"
-                          : "text-[#94A3B8] hover:text-white"
-                      }`}
-                    >
-                      {p.name} · {p.roleLabel}
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Primary Voice Controls */}
+            <div className="flex flex-col gap-2.5 border-t border-[#1E2E47] bg-[#0B1424] p-4">
+              <p className="text-center text-xs text-[#94A3B8]">
+                Tocá a <span className="font-medium text-[#E2E8F0]">Vega</span> o a{" "}
+                <span className="font-medium text-[#E2E8F0]">Atlas</span> para elegir con quién
+                hablar
+              </p>
 
               <div className="flex items-center gap-2">
                 <button

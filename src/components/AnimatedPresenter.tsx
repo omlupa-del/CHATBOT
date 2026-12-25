@@ -7,6 +7,7 @@ interface AnimatedPresenterProps {
   ampLevel: number;
   mouthOpen: number;
   bars: number[];
+  showChrome?: boolean;
 }
 
 export function AnimatedPresenter({
@@ -15,6 +16,7 @@ export function AnimatedPresenter({
   ampLevel,
   mouthOpen,
   bars,
+  showChrome = true,
 }: AnimatedPresenterProps) {
   const [blink, setBlink] = useState(0); // 0 = open, 1 = closed
   const [phase, setPhase] = useState(0);
@@ -79,7 +81,8 @@ export function AnimatedPresenter({
       <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_38%,#142844_0%,#0B1628_58%,#060B14_100%)]">
         <svg
           viewBox="0 0 400 440"
-          className="h-full w-full max-h-[480px] select-none"
+          preserveAspectRatio="xMidYMax meet"
+          className="h-full w-full select-none"
           role="img"
           aria-label="Atlas, androide animado hablando sobre Vortex ID"
         >
@@ -342,41 +345,45 @@ export function AnimatedPresenter({
           </g>
         </svg>
 
-        {/* Official Vortex ID Logo Plaque (top-left) */}
-        <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-2 rounded-lg border border-[#1E3A5F]/90 bg-[#060B14]/82 p-1.5 pr-2.5 backdrop-blur-sm">
-          <img
-            src={ASSETS.vortexLogo}
-            alt="Logo oficial Vortex ID"
-            referrerPolicy="no-referrer"
-            className="h-8 w-8 rounded-md object-cover"
-          />
-          <div className="leading-tight">
-            <p className="font-display text-[11px] font-semibold tracking-wide text-white">
-              VORTEX <span className="text-[#38BDF8]">ID</span>
-            </p>
-            <p className="text-[9px] text-[#94A3B8]">SOS · QR</p>
-          </div>
-        </div>
+        {showChrome && (
+          <>
+            {/* Official Vortex ID Logo Plaque (top-left) */}
+            <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-2 rounded-lg border border-[#1E3A5F]/90 bg-[#060B14]/82 p-1.5 pr-2.5 backdrop-blur-sm">
+              <img
+                src={ASSETS.vortexLogo}
+                alt="Logo oficial Vortex ID"
+                referrerPolicy="no-referrer"
+                className="h-8 w-8 rounded-md object-cover"
+              />
+              <div className="leading-tight">
+                <p className="font-display text-[11px] font-semibold tracking-wide text-white">
+                  VORTEX <span className="text-[#38BDF8]">ID</span>
+                </p>
+                <p className="text-[9px] text-[#94A3B8]">SOS · QR</p>
+              </div>
+            </div>
 
-        {/* Real Vortex ID QR Keychain presented beside Atlas with gentle float & speech glow */}
-        <div
-          className="pointer-events-none absolute right-3 bottom-[82px] z-10 w-[86px] overflow-hidden rounded-xl border border-[#38BDF8]/45 bg-[#060B14]/90 p-1 shadow-[0_8px_24px_rgba(6,182,212,0.22)] will-change-transform sm:w-[96px]"
-          style={{
-            transform: `translate3d(0, ${(Math.sin(phase * 1.45) * 3.5).toFixed(2)}px, 0) rotate(${(Math.sin(phase * 0.9) * 1.8).toFixed(2)}deg) scale(${(1 + (isSpeaking ? ampLevel * 0.05 : 0)).toFixed(3)})`,
-            boxShadow: isSpeaking
-              ? `0 8px 28px rgba(56, 189, 248, ${(0.28 + ampLevel * 0.42).toFixed(2)})`
-              : "0 8px 22px rgba(6, 182, 212, 0.18)",
-          }}
-        >
-          <div className="aspect-[3/4.2] w-full overflow-hidden rounded-lg bg-[#050A12]">
-            <img
-              src={ASSETS.vortexKeychain}
-              alt="Llavero físico Vortex ID con código QR SOS"
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-cover object-left"
-            />
-          </div>
-        </div>
+            {/* Real Vortex ID QR Keychain presented beside Atlas with gentle float & speech glow */}
+            <div
+              className="pointer-events-none absolute right-3 bottom-[82px] z-10 w-[86px] overflow-hidden rounded-xl border border-[#38BDF8]/45 bg-[#060B14]/90 p-1 shadow-[0_8px_24px_rgba(6,182,212,0.22)] will-change-transform sm:w-[96px]"
+              style={{
+                transform: `translate3d(0, ${(Math.sin(phase * 1.45) * 3.5).toFixed(2)}px, 0) rotate(${(Math.sin(phase * 0.9) * 1.8).toFixed(2)}deg) scale(${(1 + (isSpeaking ? ampLevel * 0.05 : 0)).toFixed(3)})`,
+                boxShadow: isSpeaking
+                  ? `0 8px 28px rgba(56, 189, 248, ${(0.28 + ampLevel * 0.42).toFixed(2)})`
+                  : "0 8px 22px rgba(6, 182, 212, 0.18)",
+              }}
+            >
+              <div className="aspect-[3/4.2] w-full overflow-hidden rounded-lg bg-[#050A12]">
+                <img
+                  src={ASSETS.vortexKeychain}
+                  alt="Llavero físico Vortex ID con código QR SOS"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover object-left"
+                />
+              </div>
+            </div>
+          </>
+        )}
       </div>
     );
   }
@@ -391,7 +398,8 @@ export function AnimatedPresenter({
     <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_35%,#1B2F4A_0%,#0E1A2D_58%,#060B14_100%)]">
       <svg
         viewBox="0 0 400 440"
-        className="h-full w-full max-h-[480px] select-none"
+        preserveAspectRatio="xMidYMax meet"
+        className="h-full w-full select-none"
         role="img"
         aria-label="Vega, presentadora virtual animada hablando sobre Vortex ID"
       >
@@ -604,41 +612,45 @@ export function AnimatedPresenter({
         </g>
       </svg>
 
-      {/* Official Vortex ID Logo Plaque (top-left) */}
-      <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-2 rounded-lg border border-[#1E3A5F]/90 bg-[#060B14]/82 p-1.5 pr-2.5 backdrop-blur-sm">
-        <img
-          src={ASSETS.vortexLogo}
-          alt="Logo oficial Vortex ID"
-          referrerPolicy="no-referrer"
-          className="h-8 w-8 rounded-md object-cover"
-        />
-        <div className="leading-tight">
-          <p className="font-display text-[11px] font-semibold tracking-wide text-white">
-            VORTEX <span className="text-[#38BDF8]">ID</span>
-          </p>
-          <p className="text-[9px] text-[#94A3B8]">SOS · QR</p>
-        </div>
-      </div>
+      {showChrome && (
+        <>
+          {/* Official Vortex ID Logo Plaque (top-left) */}
+          <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-2 rounded-lg border border-[#1E3A5F]/90 bg-[#060B14]/82 p-1.5 pr-2.5 backdrop-blur-sm">
+            <img
+              src={ASSETS.vortexLogo}
+              alt="Logo oficial Vortex ID"
+              referrerPolicy="no-referrer"
+              className="h-8 w-8 rounded-md object-cover"
+            />
+            <div className="leading-tight">
+              <p className="font-display text-[11px] font-semibold tracking-wide text-white">
+                VORTEX <span className="text-[#38BDF8]">ID</span>
+              </p>
+              <p className="text-[9px] text-[#94A3B8]">SOS · QR</p>
+            </div>
+          </div>
 
-      {/* Real Vortex ID QR Keychain held/presented beside Vega with gentle float & speech glow */}
-      <div
-        className="pointer-events-none absolute right-3 bottom-[82px] z-10 w-[86px] overflow-hidden rounded-xl border border-[#38BDF8]/45 bg-[#060B14]/90 p-1 shadow-[0_8px_24px_rgba(6,182,212,0.22)] will-change-transform sm:w-[96px]"
-        style={{
-          transform: `translate3d(0, ${(Math.sin(phase * 1.45) * 3.5).toFixed(2)}px, 0) rotate(${(Math.sin(phase * 0.9) * 1.8).toFixed(2)}deg) scale(${(1 + (isSpeaking ? ampLevel * 0.05 : 0)).toFixed(3)})`,
-          boxShadow: isSpeaking
-            ? `0 8px 28px rgba(56, 189, 248, ${(0.28 + ampLevel * 0.42).toFixed(2)})`
-            : "0 8px 22px rgba(6, 182, 212, 0.18)",
-        }}
-      >
-        <div className="aspect-[3/4.2] w-full overflow-hidden rounded-lg bg-[#050A12]">
-          <img
-            src={ASSETS.vortexKeychain}
-            alt="Llavero físico Vortex ID con código QR SOS"
-            referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-left"
-          />
-        </div>
-      </div>
+          {/* Real Vortex ID QR Keychain held/presented beside Vega with gentle float & speech glow */}
+          <div
+            className="pointer-events-none absolute right-3 bottom-[82px] z-10 w-[86px] overflow-hidden rounded-xl border border-[#38BDF8]/45 bg-[#060B14]/90 p-1 shadow-[0_8px_24px_rgba(6,182,212,0.22)] will-change-transform sm:w-[96px]"
+            style={{
+              transform: `translate3d(0, ${(Math.sin(phase * 1.45) * 3.5).toFixed(2)}px, 0) rotate(${(Math.sin(phase * 0.9) * 1.8).toFixed(2)}deg) scale(${(1 + (isSpeaking ? ampLevel * 0.05 : 0)).toFixed(3)})`,
+              boxShadow: isSpeaking
+                ? `0 8px 28px rgba(56, 189, 248, ${(0.28 + ampLevel * 0.42).toFixed(2)})`
+                : "0 8px 22px rgba(6, 182, 212, 0.18)",
+            }}
+          >
+            <div className="aspect-[3/4.2] w-full overflow-hidden rounded-lg bg-[#050A12]">
+              <img
+                src={ASSETS.vortexKeychain}
+                alt="Llavero físico Vortex ID con código QR SOS"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover object-left"
+              />
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

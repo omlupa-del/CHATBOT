@@ -59,12 +59,28 @@ function extractErrorMessage(err: unknown): { status: number; message: string } 
 
 function cleanTextForSpeech(input: string): string {
   return input
+    .replace(/\b(?:en|a|desde|ingresá a|ingresa a|entrá a|entra a|visitá|visita)\s+https?:\/\/\S+/gi, (match) => {
+      const lower = match.toLowerCase();
+      if (lower.startsWith("desde")) return "desde el botón Entrar a Vortex ID en pantalla";
+      if (lower.startsWith("a ")) return "al botón Entrar a Vortex ID en pantalla";
+      if (lower.startsWith("en ")) return "en el botón Entrar a Vortex ID en pantalla";
+      if (lower.startsWith("ingresá")) return "tocá el botón Entrar a Vortex ID en pantalla";
+      if (lower.startsWith("ingresa")) return "toca el botón Entrar a Vortex ID en pantalla";
+      if (lower.startsWith("entrá")) return "tocá el botón Entrar a Vortex ID en pantalla";
+      if (lower.startsWith("entra")) return "toca el botón Entrar a Vortex ID en pantalla";
+      return "tocá el botón Entrar a Vortex ID en pantalla";
+    })
+    .replace(/https?:\/\/[^\s)]+/gi, "el botón Entrar a Vortex ID en pantalla")
+    .replace(/\b(?:www\.)?proyectososvortexid\.netlify\.app\b/gi, "el botón Entrar a Vortex ID en pantalla")
+    .replace(/\b\S*netlify\.app\b/gi, "el botón Entrar a Vortex ID en pantalla")
+    .replace(/\ba\s+el\s+botón\b/gi, "al botón")
     .replace(/\*\*(.*?)\*\*/g, "$1")
     .replace(/\*(.*?)\*/g, "$1")
     .replace(/`(.*?)`/g, "$1")
     .replace(/#+\s?/g, "")
     .replace(/^\s*[-•]\s*/gm, "")
     .replace(/\s+/g, " ")
+    .replace(/\s+([.,;:!?])/g, "$1")
     .trim();
 }
 

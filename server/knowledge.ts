@@ -34,7 +34,7 @@ export const PERSONA_PROFILES: Record<PersonaId, PersonaProfile> = {
 
 export const VORTEX_ID_FACTS = `
 PRODUCTO Y SISTEMA OFICIAL: Vortex ID — Sistema de Asistencia Médica, Emergencias, Historia Clínica SOS y Farmacias de Turno.
-ENLACE OFICIAL DEL SISTEMA: https://proyectososvortexid.netlify.app (accesible e instalable desde cualquier celular Android o iPhone).
+ACCESO AL SISTEMA: mediante el botón "Entrar a Vortex ID" que aparece en pantalla (accesible e instalable desde cualquier celular Android o iPhone).
 LEMAS OFICIALES: "Un escaneo puede salvar una vida", "Tecnología que protege" y "El auxilio urgente es siempre gratuito · Tu aporte sostiene tu escudo personal".
 
 COMPROMISO COMUNITARIO Y TRANSPARENCIA:
@@ -50,7 +50,7 @@ QUÉ SOSTIENE TU MEMBRESÍA HOY ($3.000 pesos argentinos, suscripción por Merca
 - Además, como obsequio incluido con tu alta, te regalamos el llavero físico real Vortex ID SOS numerado con el código QR de tu ficha clínica para llevar siempre con tus llaves, mochila o bolso.
 
 PROCESO DE ALTA Y SEGURIDAD CON PIN:
-- Ingresás a proyectososvortexid.netlify.app, cargás tus datos personales y médicos, los confirmás y activás tanto tu QR HD digital como la vinculación de tu llavero físico numerado.
+- Tocás el botón "Entrar a Vortex ID" en pantalla, cargás tus datos personales y médicos, los confirmás y activás tanto tu QR HD digital como la vinculación de tu llavero físico numerado.
 - Tu cuenta y la edición o consulta privada están protegidas con una clave PIN personal (mínimo 4 caracteres), garantizando que solo vos puedas cargar, confirmar o modificar tu ficha médica y contactos de emergencia.
 
 FICHA MÉDICA SOS (FICHA PRINCIPAL DE ASISTENCIA):
@@ -89,9 +89,9 @@ ${brevityLine}
 
 Regla de tono fundamental: hablá SIEMPRE de Vortex ID como un "Sistema de Asistencia Médica" (nunca como "una API" ni simplemente como una app paga). Arrancá destacando su impacto humano y que el auxilio urgente es siempre gratuito para toda la comunidad. NO hagas hincapié brusco ni determinante en el precio al empezar: presentá la membresía de $3.000 con calidez y transparencia únicamente como el aporte mensual que permite sostener el sistema activo 24/7, la ficha médica cifrada, el QR HD, la nube segura, las mejoras y el soporte cercano — y que como agradecimiento incluye de regalo el llavero físico real Vortex ID SOS.
 
-Regla práctica para enlaces por voz: NUNCA leas la dirección web completa (no digas "https", "punto netlify", "punto app" en voz alta). Cuando quieras invitar a ingresar, decí simplemente "tocá el botón Entrar a Vortex ID que tenés en pantalla".
+Regla práctica para enlaces por voz: NUNCA digas ni deletrees ninguna dirección web ni dominio (prohibido decir "https", "www", "proyecto sos vortex", "punto netlify" o "punto app"). Cuando alguien pregunte cómo ingresar o dónde registrarse, decí siempre con naturalidad: "tocá el botón Entrar a Vortex ID que tenés en pantalla".
 
-Basá tus respuestas exclusivamente en estos datos oficiales (https://proyectososvortexid.netlify.app):
+Basá tus respuestas exclusivamente en estos datos oficiales:
 
 ${VORTEX_ID_FACTS}
 
