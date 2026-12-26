@@ -246,7 +246,7 @@ export class VoiceAudioEngine {
       let fallbackLocale = "es-AR";
 
       const isClearlySpanish =
-        /\b(gracias|hola|pantalla|llavero|asistencia|emergencia|ficha|batería|código|buenos días|buenas tardes|buenas noches|vos|tenés|podés|tocá|estás|nuestro|nuestra|que|para|pero|solo|también)\b/.test(
+        /\b(gracias|hola|pantalla|llavero|asistencia|emergencia|ficha|batería|bateria|código|codigo|buenos días|buenas tardes|buenas noches|vos|tenés|podés|tocá|estás|nuestro|nuestra|que|para|pero|solo|también|el|la|los|las|un|una|con|por|sin|soy|del|muy|más|bloqueo|bloqueado|clave|familia|salud|viaje|médica|medica)\b/.test(
           lowerText
         ) || /[ñ¿¡]/.test(lowerText);
 
@@ -289,20 +289,26 @@ export class VoiceAudioEngine {
         }
       }
 
+      const normLang = (v: SpeechSynthesisVoice) =>
+        v.lang.replace("_", "-").toLowerCase();
+
       const matchingVoices = voices.filter((v) =>
-        v.lang.toLowerCase().startsWith(targetPrefix)
+        normLang(v).startsWith(targetPrefix)
       );
 
       if (matchingVoices.length > 0) {
         const preferredLocale =
           targetPrefix === "es"
-            ? matchingVoices.filter(
-                (v) =>
-                  v.lang.toLowerCase() === "es-ar" ||
-                  v.lang.toLowerCase() === "es-419" ||
-                  v.lang.toLowerCase() === "es-mx" ||
-                  v.lang.toLowerCase() === "es-es"
-              )
+            ? matchingVoices.filter((v) => {
+                const l = normLang(v);
+                return (
+                  l === "es-ar" ||
+                  l === "es-419" ||
+                  l === "es-mx" ||
+                  l === "es-us" ||
+                  l === "es-es"
+                );
+              })
             : matchingVoices;
         const pool = preferredLocale.length > 0 ? preferredLocale : matchingVoices;
         const matchHint =
