@@ -147,15 +147,30 @@ export function buildLocalFactsReply(
     .replace(/[\u0300-\u036f]/g, "");
   const name = PERSONA_PROFILES[personaId].name;
 
-  // Basic English & Portuguese fallback handling (so language mirroring works even during rate limits)
-  if (/\b(thank you|thanks|thx|hello|hi|good morning|good afternoon|good evening|how are you|what is|please|help)\b/.test(q) && !/\b(gracias|hola|como|que)\b/.test(q)) {
+  const hasSpanishMarkers =
+    /\b(gracias|hola|buen|buenos|buenas|como|que|para|sobre|donde|cuando|llavero|pantalla|ficha|asistencia|emergencia|bateria|pin|medica)\b/.test(
+      q
+    );
+
+  // Basic English & Portuguese fallback handling (only when input is clearly foreign, never hijacking Spanish)
+  if (
+    !hasSpanishMarkers &&
+    /\b(thank you|thanks|thx|hello|hi|good morning|good afternoon|good evening|how are you|what is|please|help me)\b/.test(
+      q
+    )
+  ) {
     if (/\b(thank you|thanks|thx)\b/.test(q) && q.length < 40) {
       return `You're very welcome! I'm ${name} from Vortex ID. If you need anything else about your medical QR keychain or lock-screen QR, just ask!`;
     }
     return `Hello! I'm ${name} from Vortex ID, a Medical Assistance System offering free emergency calling, a PIN-protected medical record, Traveler Mode, and a physical QR keychain. To enter the system, just tap the Entrar a Vortex ID button on your screen. How can I help you?`;
   }
 
-  if (/\b(obrigad|ola|bom dia|boa tarde|boa noite|como funciona|ajuda)\b/.test(q) && !/\b(gracias|hola)\b/.test(q)) {
+  if (
+    !hasSpanishMarkers &&
+    /\b(obrigado|obrigada|bom dia|boa tarde|boa noite|chaveiro|voce|assistencia|como funciona o|preciso de ajuda)\b/.test(
+      q
+    )
+  ) {
     if (/\bobrigad/.test(q) && q.length < 40) {
       return `De nada! Sou ${name}, da Vortex ID. Qualquer dúvida sobre o sistema médico e seu chaveiro QR, estou à disposição!`;
     }

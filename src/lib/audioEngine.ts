@@ -244,21 +244,49 @@ export class VoiceAudioEngine {
 
       let targetPrefix = "es";
       let fallbackLocale = "es-AR";
-      if (/\b(you're|welcome|thank|thanks|hello|your|with|from|button|screen|medical|emergency|phone|battery|keychain|help)\b/.test(lowerText) && !/\b(gracias|hola|pantalla|llavero|emergencia|ficha|batería|bateria|código|codigo|tu |tus |el |la |de )\b/.test(lowerText)) {
-        targetPrefix = "en";
-        fallbackLocale = "en-US";
-      } else if (/\b(você|voce|obrigado|obrigada|olá|ola|não|nao|seu|sua|botão|chaveiro|médica|emergência|tela|bateria)\b/.test(lowerText)) {
-        targetPrefix = "pt";
-        fallbackLocale = "pt-BR";
-      } else if (/\b(grazie|ciao|buongiorno|buonasera|schermo|chiave|batteria|medica|emergenza|prego)\b/.test(lowerText)) {
-        targetPrefix = "it";
-        fallbackLocale = "it-IT";
-      } else if (/\b(merci|bonjour|bonsoir|avec|vous|votre|écran|ecran|urgence|médicale|batterie)\b/.test(lowerText)) {
-        targetPrefix = "fr";
-        fallbackLocale = "fr-FR";
-      } else if (/\b(danke|hallo|guten|notfall|bildschirm|medizinische|akku|schlüssel)\b/.test(lowerText)) {
-        targetPrefix = "de";
-        fallbackLocale = "de-DE";
+
+      const isClearlySpanish =
+        /\b(gracias|hola|pantalla|llavero|asistencia|emergencia|ficha|batería|código|buenos días|buenas tardes|buenas noches|vos|tenés|podés|tocá|estás|nuestro|nuestra|que|para|pero|solo|también)\b/.test(
+          lowerText
+        ) || /[ñ¿¡]/.test(lowerText);
+
+      if (!isClearlySpanish) {
+        if (
+          /\b(you're|welcome|thank you|thanks|hello|your|with|button|screen|medical|emergency|phone|battery|keychain|please)\b/.test(
+            lowerText
+          )
+        ) {
+          targetPrefix = "en";
+          fallbackLocale = "en-US";
+        } else if (
+          /\b(você|voce|obrigado|obrigada|olá|não|nao|botão|botao|chaveiro|assistência|emergência|bom dia|boa tarde|boa noite|posso ajudar|tudo bem|seu|sua)\b/.test(
+            lowerText
+          )
+        ) {
+          targetPrefix = "pt";
+          fallbackLocale = "pt-BR";
+        } else if (
+          /\b(grazie|ciao|buongiorno|buonasera|schermo|chiave|batteria|emergenza|prego|posso aiutarti)\b/.test(
+            lowerText
+          )
+        ) {
+          targetPrefix = "it";
+          fallbackLocale = "it-IT";
+        } else if (
+          /\b(merci|bonjour|bonsoir|avec|vous|votre|écran|ecran|urgence|médicale|batterie|puis-je)\b/.test(
+            lowerText
+          )
+        ) {
+          targetPrefix = "fr";
+          fallbackLocale = "fr-FR";
+        } else if (
+          /\b(danke|hallo|guten tag|guten morgen|notfall|bildschirm|akku|schlüssel|helfen)\b/.test(
+            lowerText
+          )
+        ) {
+          targetPrefix = "de";
+          fallbackLocale = "de-DE";
+        }
       }
 
       const matchingVoices = voices.filter((v) =>
