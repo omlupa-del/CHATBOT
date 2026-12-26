@@ -235,97 +235,127 @@ export class VoiceAudioEngine {
     this.stopSpeechPlayback();
     const myReqId = this.playbackReqId;
 
-    const startUtterance = () => {
-      if (myReqId !== this.playbackReqId) return;
-
-      const utterance = new SpeechSynthesisUtterance(text);
-      const voices = window.speechSynthesis.getVoices();
-      const lowerText = ` ${text.toLowerCase()} `;
-
-      let targetPrefix = "es";
-      let fallbackLocale = "es-AR";
-
+    const detectLanguage = (input: string): { prefix: string; locale: string } => {
+      const lowerText = ` ${input.toLowerCase()} `;
       const isClearlySpanish =
         /\b(gracias|hola|pantalla|llavero|asistencia|emergencia|ficha|batería|bateria|código|codigo|buenos días|buenas tardes|buenas noches|vos|tenés|podés|tocá|estás|nuestro|nuestra|que|para|pero|solo|también|el|la|los|las|un|una|con|por|sin|soy|del|muy|más|bloqueo|bloqueado|clave|familia|salud|viaje|médica|medica)\b/.test(
           lowerText
         ) || /[ñ¿¡]/.test(lowerText);
 
-      if (!isClearlySpanish) {
-        if (
-          /\b(you're|welcome|thank you|thanks|hello|your|with|button|screen|medical|emergency|phone|battery|keychain|please)\b/.test(
-            lowerText
-          )
-        ) {
-          targetPrefix = "en";
-          fallbackLocale = "en-US";
-        } else if (
-          /\b(você|voce|obrigado|obrigada|olá|não|nao|botão|botao|chaveiro|assistência|emergência|bom dia|boa tarde|boa noite|posso ajudar|tudo bem|seu|sua)\b/.test(
-            lowerText
-          )
-        ) {
-          targetPrefix = "pt";
-          fallbackLocale = "pt-BR";
-        } else if (
-          /\b(grazie|ciao|buongiorno|buonasera|schermo|chiave|batteria|emergenza|prego|posso aiutarti)\b/.test(
-            lowerText
-          )
-        ) {
-          targetPrefix = "it";
-          fallbackLocale = "it-IT";
-        } else if (
-          /\b(merci|bonjour|bonsoir|avec|vous|votre|écran|ecran|urgence|médicale|batterie|puis-je)\b/.test(
-            lowerText
-          )
-        ) {
-          targetPrefix = "fr";
-          fallbackLocale = "fr-FR";
-        } else if (
-          /\b(danke|hallo|guten tag|guten morgen|notfall|bildschirm|akku|schlüssel|helfen)\b/.test(
-            lowerText
-          )
-        ) {
-          targetPrefix = "de";
-          fallbackLocale = "de-DE";
+      if (isClearlySpanish) return { prefix: "es", locale: "es-AR" };
+      if (
+        /\b(you're|welcome|thank you|thanks|hello|your|with|button|screen|medical|emergency|phone|battery|keychain|please)\b/.test(
+          lowerText
+        )
+      ) {
+        return { prefix: "en", locale: "en-US" };
+      }
+      if (
+        /\b(você|voce|obrigado|obrigada|olá|não|nao|botão|botao|chaveiro|assistência|emergência|bom dia|boa tarde|boa noite|posso ajudar|tudo bem|seu|sua)\b/.test(
+          lowerText
+        )
+      ) {
+        return { prefix: "pt", locale: "pt-BR" };
+      }
+      if (
+        /\b(grazie|ciao|buongiorno|buonasera|schermo|chiave|batteria|emergenza|prego|posso aiutarti)\b/.test(
+          lowerText
+        )
+      ) {
+        return { prefix: "it", locale: "it-IT" };
+      }
+      if (
+        /\b(merci|bonjour|bonsoir|avec|vous|votre|écran|ecran|urgence|médicale|batterie|puis-je)\b/.test(
+          lowerText
+        )
+      ) {
+        return { prefix: "fr", locale: "fr-FR" };
+      }
+      if (
+        /\b(danke|hallo|guten tag|guten morgen|notfall|bildschirm|akku|schlüssel|helfen)\b/.test(
+          lowerText
+        )
+      ) {
+        return { prefix: "de", locale: "de-DE" };
+      }
+      return { prefix: "es", locale: "es-AR" };
+    };
+
+    const pickWarmestVoice = (
+      voices: SpeechSynthesisVoice[],
+      targetPrefix: string
+    ): SpeechSynthesisVoice | null => {
+      const normLang = (v: SpeechSynthesisVoice) =>
+        v.lang.replace("_", "-").toLowerCase();
+      const candidates = voices.filter((v) =>
+        normLang(v).startsWith(targetPrefix)
+      );
+      if (candidates.length === 0) return null;
+
+      const femaleHint =
+        /female|dalia|elena|paloma|salome|isabela|paulina|monica|helena|sabina|lucia|sofia|laura|camila|mia|samantha|victoria|karen|zira|aria|jenny|amelie|alice|anna|vitoria|francisca|elsa|marisol/i;
+      const maleHint =
+        /male|alonso|tomas|jorge|diego|gonzalo|emilio|pablo|carlos|juan|raul|alvaro|daniel|david|mark|alex|thomas|lucas|ricardo|felipe|antonio/i;
+      const harshHint = /espeak|compact|eloquence|festival|fred|albert|zarvox|trinoids/i;
+      const naturalHint = /natural|neural|online|google|wavenet|enhanced|premium|studio/i;
+
+      let best: SpeechSynthesisVoice = candidates[0];
+      let bestScore = -999;
+
+      for (const v of candidates) {
+        const lang = normLang(v);
+        const name = v.name || "";
+        let score = 0;
+
+        if (naturalHint.test(name)) score += 60;
+        if (harshHint.test(name)) score -= 80;
+        if (persona === "vega" && femaleHint.test(name)) score += 28;
+        if (persona === "atlas" && maleHint.test(name)) score += 28;
+        if (persona === "vega" && maleHint.test(name)) score -= 18;
+        if (persona === "atlas" && femaleHint.test(name)) score -= 18;
+
+        if (targetPrefix === "es") {
+          if (lang === "es-ar" || lang === "es-uy") score += 24;
+          else if (lang === "es-us" || lang === "es-419" || lang === "es-mx") score += 18;
+          else if (lang === "es-es") score += 10;
+        }
+        // Prefer cloud/high-quality voices over low-fi legacy local synths when available
+        if (!v.localService && /google|microsoft/i.test(name)) score += 20;
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = v;
         }
       }
 
-      const normLang = (v: SpeechSynthesisVoice) =>
-        v.lang.replace("_", "-").toLowerCase();
+      return best;
+    };
 
-      const matchingVoices = voices.filter((v) =>
-        normLang(v).startsWith(targetPrefix)
-      );
+    // Split text gently at sentence boundaries for natural human breathing pauses
+    const splitSentences = (input: string): string[] => {
+      const cleaned = input.replace(/\s+/g, " ").trim();
+      if (!cleaned) return [];
+      const parts = cleaned.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [cleaned];
+      return parts.map((p) => p.trim()).filter((p) => p.length > 0);
+    };
 
-      if (matchingVoices.length > 0) {
-        const preferredLocale =
-          targetPrefix === "es"
-            ? matchingVoices.filter((v) => {
-                const l = normLang(v);
-                return (
-                  l === "es-ar" ||
-                  l === "es-419" ||
-                  l === "es-mx" ||
-                  l === "es-us" ||
-                  l === "es-es"
-                );
-              })
-            : matchingVoices;
-        const pool = preferredLocale.length > 0 ? preferredLocale : matchingVoices;
-        const matchHint =
-          persona === "vega"
-            ? /female|paulina|monica|helena|sabina|lucia|sofia|laura|camila|mia|paloma|samantha|victoria|karen|zira|aria|jenny|amelie|alice|anna|vitoria/i
-            : /male|jorge|diego|pablo|carlos|juan|raul|alonso|tomas|daniel|david|mark|alex|thomas|lucas|ricardo|felipe/i;
-        utterance.voice = pool.find((v) => matchHint.test(v.name)) || pool[0];
+    const runWithVoices = () => {
+      if (myReqId !== this.playbackReqId) return;
+
+      const { prefix, locale } = detectLanguage(text);
+      const voices = window.speechSynthesis.getVoices();
+      const chosenVoice = pickWarmestVoice(voices, prefix);
+      const sentences = splitSentences(text);
+
+      if (sentences.length === 0) {
+        if (onEnd) onEnd();
+        return;
       }
 
-      // Keep pitch at 1.0 and natural rate to avoid robotic/warbly distortion
-      utterance.lang = utterance.voice?.lang || fallbackLocale;
-      utterance.rate = 0.98;
-      utterance.pitch = 1.0;
-      utterance.volume = this.muted ? 0 : 1;
-
+      let idx = 0;
       let finished = false;
-      const finish = () => {
+
+      const finishAll = () => {
         if (finished || myReqId !== this.playbackReqId) return;
         finished = true;
         this.browserSpeaking = false;
@@ -336,25 +366,80 @@ export class VoiceAudioEngine {
         }
       };
 
-      utterance.onstart = () => {
+      const speakNextSentence = () => {
         if (myReqId !== this.playbackReqId) return;
-        this.browserSpeaking = true;
-        this.browserWordPulse = 0.85;
-      };
-      utterance.onboundary = () => {
-        if (myReqId !== this.playbackReqId) return;
-        this.browserWordPulse = 1;
-      };
-      utterance.onend = finish;
-      utterance.onerror = finish;
+        if (idx >= sentences.length) {
+          finishAll();
+          return;
+        }
 
-      window.speechSynthesis.speak(utterance);
+        const sentence = sentences[idx++];
+        const utterance = new SpeechSynthesisUtterance(sentence);
+        if (chosenVoice) {
+          utterance.voice = chosenVoice;
+        }
+        utterance.lang = chosenVoice?.lang || locale;
+        // Warm, unhurried human cadence tuned softly per presenter (no robotic distortion)
+        utterance.rate = persona === "vega" ? 0.94 : 0.93;
+        utterance.pitch = persona === "vega" ? 1.03 : 0.96;
+        utterance.volume = this.muted ? 0 : 1;
+
+        utterance.onstart = () => {
+          if (myReqId !== this.playbackReqId) return;
+          this.browserSpeaking = true;
+          this.browserWordPulse = 0.85;
+        };
+        utterance.onboundary = () => {
+          if (myReqId !== this.playbackReqId) return;
+          this.browserWordPulse = 1;
+        };
+        utterance.onend = () => {
+          if (myReqId !== this.playbackReqId) return;
+          if (idx >= sentences.length) {
+            finishAll();
+            return;
+          }
+          // Gentle natural breathing pause between sentences
+          this.browserWordPulse = 0.12;
+          this.browserSpeakTimer = window.setTimeout(() => {
+            this.browserSpeakTimer = null;
+            speakNextSentence();
+          }, 150);
+        };
+        utterance.onerror = () => {
+          if (myReqId !== this.playbackReqId) return;
+          finishAll();
+        };
+
+        window.speechSynthesis.speak(utterance);
+      };
+
+      speakNextSentence();
     };
 
     // Short delay after cancel() prevents Chrome/Android from repeating or clipping the first words
+    // Also wait briefly if Chrome hasn't populated voices yet on the very first tap
     this.browserSpeakTimer = window.setTimeout(() => {
       this.browserSpeakTimer = null;
-      startUtterance();
+      if (myReqId !== this.playbackReqId) return;
+      if (window.speechSynthesis.getVoices().length > 0) {
+        runWithVoices();
+        return;
+      }
+      let started = false;
+      const onVoices = () => {
+        if (started) return;
+        started = true;
+        window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
+        runWithVoices();
+      };
+      window.speechSynthesis.addEventListener("voiceschanged", onVoices);
+      this.browserSpeakTimer = window.setTimeout(() => {
+        if (started) return;
+        started = true;
+        window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
+        runWithVoices();
+      }, 280);
     }, 85);
     return true;
   }

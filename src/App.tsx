@@ -6,6 +6,7 @@ import { SpecsAndFaq } from "./components/SpecsAndFaq";
 import { DemoRequestSection } from "./components/DemoRequestSection";
 import { ShareQrSection } from "./components/ShareQrSection";
 import {
+  PRESENTERS,
   type ChatMessage,
   type PersonaId,
   type VoiceState,
@@ -16,6 +17,7 @@ import {
   float32ToInt16Base64,
 } from "./lib/audioEngine";
 import { buildContextualGreeting } from "./lib/contextualGreeting";
+import { buildClientLocalFactsReply } from "./lib/localFacts";
 
 function nowLabel(): string {
   return new Date().toLocaleTimeString("es-ES", {
@@ -62,6 +64,9 @@ export default function App() {
   const micProcessorRef = useRef<ScriptProcessorNode | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
+  const recognitionRef = useRef<any>(null);
+  const browserLiveActiveRef = useRef(false);
+  const browserRestartTimerRef = useRef<number | null>(null);
   const personaRef = useRef<PersonaId>(persona);
   const liveActiveRef = useRef(liveActive);
   const liveInputAccRef = useRef("");
@@ -114,7 +119,27 @@ export default function App() {
     }
   }, []);
 
+  const stopBrowserRecognition = useCallback(() => {
+    if (browserRestartTimerRef.current !== null) {
+      window.clearTimeout(browserRestartTimerRef.current);
+      browserRestartTimerRef.current = null;
+    }
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.onend = null;
+        recognitionRef.current.onerror = null;
+        recognitionRef.current.onresult = null;
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore stop error
+      }
+      recognitionRef.current = null;
+    }
+  }, []);
+
   const closeLiveSession = useCallback(() => {
+    browserLiveActiveRef.current = false;
+    stopBrowserRecognition();
     stopMicCapture();
     if (wsRef.current) {
       try {
@@ -135,7 +160,7 @@ export default function App() {
     liveInputAccRef.current = "";
     liveOutputAccRef.current = "";
     setVoiceState("idle");
-  }, [stopMicCapture]);
+  }, [stopBrowserRecognition, stopMicCapture]);
 
   // Clean up on unmount
   useEffect(() => {
@@ -210,15 +235,18 @@ export default function App() {
         body: JSON.stringify({ text, persona: activePersona }),
       });
       if (reqId !== speechReqIdRef.current) return;
-      const data = (await res.json()) as {
-        audioBase64?: string;
-        fallback?: string;
-        error?: string;
-      };
-      if (reqId !== speechReqIdRef.current) return;
-      if (res.ok && data.audioBase64) {
-        await audioEngineRef.current?.playWavBase64(data.audioBase64, finishSpeaking);
-        return;
+      const contentType = res.headers.get("content-type") || "";
+      if (res.ok && contentType.includes("application/json")) {
+        const data = (await res.json()) as {
+          audioBase64?: string;
+          fallback?: string;
+          error?: string;
+        };
+        if (reqId !== speechReqIdRef.current) return;
+        if (data.audioBase64) {
+          await audioEngineRef.current?.playWavBase64(data.audioBase64, finishSpeaking);
+          return;
+        }
       }
       // Seamless local Spanish voice fallback (keeps lip-sync & waveform alive with zero errors)
       const started = audioEngineRef.current?.speakWithBrowserFallback(
@@ -278,8 +306,27 @@ export default function App() {
       setMessages((prev) => [...prev, userMsg]);
       setVoiceState("thinking");
 
+      const contextual = buildContextualGreeting(activePersona);
+      const localDateContext = {
+        timeGreeting: contextual.timeGreeting,
+        occasionTitle: contextual.occasion?.title ?? "",
+        occasionLine: contextual.occasion?.spokenLine ?? "",
+      };
+
+      const deliverReply = async (replyText: string) => {
+        const assistantMsg: ChatMessage = {
+          id: makeId(),
+          role: "assistant",
+          persona: activePersona,
+          text: replyText,
+          via,
+          timestamp: nowLabel(),
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
+        await speakText(replyText, activePersona);
+      };
+
       try {
-        const contextual = buildContextualGreeting(activePersona);
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -287,32 +334,36 @@ export default function App() {
             message: cleaned,
             persona: activePersona,
             history: recentHistory,
-            timeGreeting: contextual.timeGreeting,
-            occasionTitle: contextual.occasion?.title ?? "",
-            occasionLine: contextual.occasion?.spokenLine ?? "",
+            ...localDateContext,
           }),
         });
-        const data = (await res.json()) as { reply?: string; error?: string };
-        if (!res.ok || !data.reply) {
-          setErrorMsg(data.error || "No se pudo obtener respuesta del presentador.");
-          setVoiceState("idle");
+        const contentType = res.headers.get("content-type") || "";
+        if (!res.ok || !contentType.includes("application/json")) {
+          // Graceful static-host fallback (e.g., free Netlify without server.ts)
+          const fallbackReply = buildClientLocalFactsReply(
+            cleaned,
+            PRESENTERS[activePersona].name,
+            localDateContext
+          );
+          await deliverReply(fallbackReply);
           return;
         }
-
-        const assistantMsg: ChatMessage = {
-          id: makeId(),
-          role: "assistant",
-          persona: activePersona,
-          text: data.reply,
-          via,
-          timestamp: nowLabel(),
-        };
-        setMessages((prev) => [...prev, assistantMsg]);
-
-        await speakText(data.reply, activePersona);
+        const data = (await res.json()) as { reply?: string };
+        const replyText =
+          data.reply ||
+          buildClientLocalFactsReply(
+            cleaned,
+            PRESENTERS[activePersona].name,
+            localDateContext
+          );
+        await deliverReply(replyText);
       } catch {
-        setErrorMsg("No se pudo conectar con el servidor de preguntas.");
-        setVoiceState("idle");
+        const fallbackReply = buildClientLocalFactsReply(
+          cleaned,
+          PRESENTERS[activePersona].name,
+          localDateContext
+        );
+        await deliverReply(fallbackReply);
       }
     },
     [speakText]
@@ -355,10 +406,136 @@ export default function App() {
     [closeLiveSession]
   );
 
-  // Start / Stop real-time full-duplex Gemini Live Voice session over WebSocket
+  // Free browser-native voice recognition fallback (works seamlessly on static Netlify!)
+  const startBrowserRecognition = useCallback(
+    (continuousMode: boolean): boolean => {
+      if (typeof window === "undefined") return false;
+      const win = window as unknown as {
+        SpeechRecognition?: new () => any;
+        webkitSpeechRecognition?: new () => any;
+      };
+      const RecognitionCtor = win.SpeechRecognition || win.webkitSpeechRecognition;
+      if (!RecognitionCtor) return false;
+
+      stopBrowserRecognition();
+      const recognition = new RecognitionCtor();
+      recognition.lang = "es-AR";
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.continuous = false;
+      recognitionRef.current = recognition;
+
+      let finalCaptured = "";
+
+      recognition.onstart = () => {
+        setLiveInputDraft("");
+        setVoiceState(continuousMode ? "listening" : "recording");
+      };
+
+      recognition.onresult = (event: any) => {
+        let interim = "";
+        let finalText = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const chunk = event.results[i][0]?.transcript || "";
+          if (event.results[i].isFinal) {
+            finalText += chunk;
+          } else {
+            interim += chunk;
+          }
+        }
+        if (finalText.trim()) {
+          finalCaptured = finalText.trim();
+        }
+        setLiveInputDraft(finalCaptured || interim);
+      };
+
+      recognition.onerror = (event: any) => {
+        const errCode = event?.error;
+        if (errCode === "not-allowed" || errCode === "service-not-allowed") {
+          setErrorMsg(
+            "Necesitamos permiso de micrófono para escucharte. Autorizá el acceso en tu navegador o escribí tu pregunta."
+          );
+          browserLiveActiveRef.current = false;
+          setLiveActive(false);
+          setVoiceState("idle");
+          return;
+        }
+        // Quietly keep listening on benign no-speech timeouts during hands-free mode
+        if (continuousMode && browserLiveActiveRef.current && errCode === "no-speech") {
+          browserRestartTimerRef.current = window.setTimeout(() => {
+            if (browserLiveActiveRef.current && !audioEngineRef.current?.hasActiveAudio()) {
+              startBrowserRecognition(true);
+            }
+          }, 300);
+          return;
+        }
+        if (!continuousMode) {
+          setVoiceState("idle");
+          setLiveInputDraft("");
+        }
+      };
+
+      recognition.onend = () => {
+        recognitionRef.current = null;
+        const captured = finalCaptured.trim();
+        finalCaptured = "";
+        setLiveInputDraft("");
+
+        if (captured) {
+          handleAskQuestion(captured, "voice").finally(() => {
+            if (continuousMode && browserLiveActiveRef.current) {
+              // Resume listening gently once the presenter finishes speaking
+              const waitToListen = () => {
+                if (!browserLiveActiveRef.current) return;
+                if (audioEngineRef.current?.hasActiveAudio()) {
+                  browserRestartTimerRef.current = window.setTimeout(waitToListen, 220);
+                  return;
+                }
+                browserRestartTimerRef.current = window.setTimeout(() => {
+                  if (browserLiveActiveRef.current) {
+                    startBrowserRecognition(true);
+                  }
+                }, 280);
+              };
+              browserRestartTimerRef.current = window.setTimeout(waitToListen, 450);
+            }
+          });
+          return;
+        }
+
+        if (continuousMode && browserLiveActiveRef.current) {
+          if (!audioEngineRef.current?.hasActiveAudio()) {
+            browserRestartTimerRef.current = window.setTimeout(() => {
+              if (browserLiveActiveRef.current) {
+                startBrowserRecognition(true);
+              }
+            }, 300);
+          }
+        } else if (!continuousMode) {
+          setVoiceState("idle");
+        }
+      };
+
+      try {
+        recognition.start();
+        if (continuousMode) {
+          browserLiveActiveRef.current = true;
+          liveActiveRef.current = true;
+          setLiveActive(true);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [handleAskQuestion, stopBrowserRecognition]
+  );
+
+  // Start / Stop real-time voice (uses Gemini Live WebSocket when server.ts is running,
+  // and seamlessly switches to browser-native hands-free voice on free static Netlify!)
   const handleToggleLive = useCallback(async () => {
     setErrorMsg(null);
-    if (liveActiveRef.current) {
+    if (liveActiveRef.current || browserLiveActiveRef.current) {
       closeLiveSession();
       return;
     }
@@ -366,6 +543,22 @@ export default function App() {
     audioEngineRef.current?.stopSpeechPlayback();
     setVoiceState("connecting");
 
+    const isStaticNetlify =
+      typeof window !== "undefined" &&
+      window.location.hostname.endsWith(".netlify.app");
+
+    if (isStaticNetlify) {
+      const started = startBrowserRecognition(true);
+      if (!started) {
+        setVoiceState("idle");
+        setErrorMsg(
+          "Tu navegador no admite micrófono en vivo aquí. Escribí tu pregunta o tocá «Escuchar»."
+        );
+      }
+      return;
+    }
+
+    let wsOpened = false;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -391,6 +584,7 @@ export default function App() {
       wsRef.current = ws;
 
       ws.onopen = () => {
+        wsOpened = true;
         setLiveActive(true);
         setVoiceState("listening");
 
@@ -445,11 +639,8 @@ export default function App() {
               setVoiceState("listening");
             }
           } else if (msg.type === "error") {
-            setErrorMsg(
-              msg.message ||
-                "Se interrumpió la voz en vivo. Puedes seguir preguntando con el micrófono por turno o por texto."
-            );
             closeLiveSession();
+            startBrowserRecognition(true);
           } else if (msg.type === "closed") {
             if (liveActiveRef.current) {
               closeLiveSession();
@@ -461,14 +652,28 @@ export default function App() {
       };
 
       ws.onerror = () => {
-        setErrorMsg(
-          "No se pudo abrir la conexión de voz en tiempo real. Puedes usar el botón de dictado junto al cuadro de texto."
-        );
+        if (!wsOpened) {
+          stopMicCapture();
+          try {
+            ws.close();
+          } catch {
+            // Ignore close error
+          }
+          wsRef.current = null;
+          const started = startBrowserRecognition(true);
+          if (!started) {
+            setVoiceState("idle");
+            setErrorMsg(
+              "Tu navegador no admite voz en vivo aquí. Escribí tu pregunta o tocá «Escuchar»."
+            );
+          }
+          return;
+        }
         closeLiveSession();
       };
 
       ws.onclose = () => {
-        if (liveActiveRef.current) {
+        if (wsOpened && liveActiveRef.current && !browserLiveActiveRef.current) {
           stopMicCapture();
           setLiveActive(false);
           setVoiceState("idle");
@@ -476,22 +681,45 @@ export default function App() {
       };
     } catch {
       stopMicCapture();
-      setVoiceState("idle");
-      setErrorMsg(
-        "Necesitamos permiso de micrófono para conversar por voz. Autoriza el acceso en tu navegador o escribe tu pregunta."
-      );
+      const started = startBrowserRecognition(true);
+      if (!started) {
+        setVoiceState("idle");
+        setErrorMsg(
+          "Necesitamos permiso de micrófono para conversar por voz. Autoriza el acceso en tu navegador o escribe tu pregunta."
+        );
+      }
     }
-  }, [closeLiveSession, flushLiveTurn, stopMicCapture]);
+  }, [closeLiveSession, flushLiveTurn, startBrowserRecognition, stopMicCapture]);
 
-  // Push-to-Talk microphone recording using gemini-3.5-transcribe
+  // Push-to-Talk microphone dictation (uses Gemini transcribe when available, browser SpeechRecognition on Netlify)
   const handleRecordPushToTalk = useCallback(async () => {
     setErrorMsg(null);
-    if (voiceState === "recording" && recorderRef.current) {
-      recorderRef.current.stop();
-      return;
+    if (voiceState === "recording") {
+      if (recognitionRef.current) {
+        stopBrowserRecognition();
+        setVoiceState("idle");
+        return;
+      }
+      if (recorderRef.current) {
+        recorderRef.current.stop();
+        return;
+      }
     }
 
     audioEngineRef.current?.stopSpeechPlayback();
+
+    const isStaticNetlify =
+      typeof window !== "undefined" &&
+      window.location.hostname.endsWith(".netlify.app");
+
+    if (isStaticNetlify) {
+      const started = startBrowserRecognition(false);
+      if (!started) {
+        setErrorMsg("Tu navegador no admite dictado por voz. Escribí tu pregunta abajo.");
+      }
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const preferredMime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
@@ -528,8 +756,14 @@ export default function App() {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ audioBase64: base64, mimeType: mime }),
             });
+            const contentType = res.headers.get("content-type") || "";
+            if (!res.ok || !contentType.includes("application/json")) {
+              setVoiceState("idle");
+              startBrowserRecognition(false);
+              return;
+            }
             const data = (await res.json()) as { transcript?: string; error?: string };
-            if (!res.ok || !data.transcript) {
+            if (!data.transcript) {
               setErrorMsg(data.error || "No se pudo transcribir tu audio.");
               setVoiceState("idle");
               return;
@@ -538,18 +772,21 @@ export default function App() {
           };
           reader.readAsDataURL(blob);
         } catch {
-          setErrorMsg("Error al enviar la grabación de voz.");
           setVoiceState("idle");
+          startBrowserRecognition(false);
         }
       };
 
       recorder.start();
       setVoiceState("recording");
     } catch {
-      setErrorMsg("No pudimos acceder al micrófono. Revisa los permisos de audio.");
-      setVoiceState("idle");
+      const started = startBrowserRecognition(false);
+      if (!started) {
+        setErrorMsg("No pudimos acceder al micrófono. Revisa los permisos de audio.");
+        setVoiceState("idle");
+      }
     }
-  }, [voiceState, handleAskQuestion]);
+  }, [voiceState, handleAskQuestion, startBrowserRecognition, stopBrowserRecognition]);
 
   // Smooth jump to presenter stage & ask a specific benefit/FAQ question aloud
   const jumpAndAsk = useCallback(
