@@ -34,7 +34,7 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
   const persona = parsePersona(body.persona);
   const history: ChatHistoryTurn[] = Array.isArray(body.history)
     ? body.history
-        .slice(-8)
+        .slice(-4)
         .filter(
           (t: unknown): t is ChatHistoryTurn =>
             typeof t === "object" &&

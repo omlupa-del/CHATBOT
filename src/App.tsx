@@ -74,6 +74,8 @@ export default function App() {
   const liveOutputAccRef = useRef("");
   const messagesRef = useRef<ChatMessage[]>(messages);
   const speechReqIdRef = useRef(0);
+  const clientTtsCacheRef = useRef<Map<string, string>>(new Map());
+  const clientChatCacheRef = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
     personaRef.current = persona;
@@ -229,12 +231,24 @@ export default function App() {
         setVoiceState("idle");
       }
     };
+
+    const cacheKey = `${activePersona}:${text.trim()}`;
+    const cachedAudio = clientTtsCacheRef.current.get(cacheKey);
+    if (cachedAudio) {
+      await audioEngineRef.current?.playWavBase64(cachedAudio, finishSpeaking);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 6500);
     try {
       const res = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, persona: activePersona }),
+        signal: controller.signal,
       });
+      window.clearTimeout(timeoutId);
       if (reqId !== speechReqIdRef.current) return;
       const contentType = res.headers.get("content-type") || "";
       if (res.ok && contentType.includes("application/json")) {
@@ -245,6 +259,11 @@ export default function App() {
         };
         if (reqId !== speechReqIdRef.current) return;
         if (data.audioBase64) {
+          if (clientTtsCacheRef.current.size >= 25) {
+            const oldest = clientTtsCacheRef.current.keys().next().value;
+            if (oldest) clientTtsCacheRef.current.delete(oldest);
+          }
+          clientTtsCacheRef.current.set(cacheKey, data.audioBase64);
           await audioEngineRef.current?.playWavBase64(data.audioBase64, finishSpeaking);
           return;
         }
@@ -259,6 +278,7 @@ export default function App() {
         finishSpeaking();
       }
     } catch {
+      window.clearTimeout(timeoutId);
       if (reqId !== speechReqIdRef.current) return;
       const started = audioEngineRef.current?.speakWithBrowserFallback(
         text,
@@ -300,7 +320,7 @@ export default function App() {
         via,
         timestamp: nowLabel(),
       };
-      const recentHistory = messagesRef.current.slice(-6).map((m) => ({
+      const recentHistory = messagesRef.current.slice(-4).map((m) => ({
         role: m.role,
         text: m.text,
       }));
@@ -327,6 +347,17 @@ export default function App() {
         await speakText(replyText, activePersona);
       };
 
+      const chatCacheKey = `${activePersona}:${cleaned.toLowerCase()}`;
+      if (via === "topic" || recentHistory.length === 0) {
+        const cachedReply = clientChatCacheRef.current.get(chatCacheKey);
+        if (cachedReply) {
+          await deliverReply(cachedReply);
+          return;
+        }
+      }
+
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 7000);
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
@@ -337,7 +368,9 @@ export default function App() {
             history: recentHistory,
             ...localDateContext,
           }),
+          signal: controller.signal,
         });
+        window.clearTimeout(timeoutId);
         const contentType = res.headers.get("content-type") || "";
         if (!res.ok || !contentType.includes("application/json")) {
           // Graceful static-host fallback (e.g., free Netlify without server.ts)
@@ -357,8 +390,16 @@ export default function App() {
             PRESENTERS[activePersona].name,
             localDateContext
           );
+        if (via === "topic" || recentHistory.length === 0) {
+          if (clientChatCacheRef.current.size >= 40) {
+            const oldest = clientChatCacheRef.current.keys().next().value;
+            if (oldest) clientChatCacheRef.current.delete(oldest);
+          }
+          clientChatCacheRef.current.set(chatCacheKey, replyText);
+        }
         await deliverReply(replyText);
       } catch {
+        window.clearTimeout(timeoutId);
         const fallbackReply = buildClientLocalFactsReply(
           cleaned,
           PRESENTERS[activePersona].name,
@@ -489,20 +530,20 @@ export default function App() {
         if (captured) {
           handleAskQuestion(captured, "voice").finally(() => {
             if (continuousMode && browserLiveActiveRef.current) {
-              // Resume listening gently once the presenter finishes speaking
+              // Resume listening promptly once the presenter finishes speaking
               const waitToListen = () => {
                 if (!browserLiveActiveRef.current) return;
                 if (audioEngineRef.current?.hasActiveAudio()) {
-                  browserRestartTimerRef.current = window.setTimeout(waitToListen, 220);
+                  browserRestartTimerRef.current = window.setTimeout(waitToListen, 140);
                   return;
                 }
                 browserRestartTimerRef.current = window.setTimeout(() => {
                   if (browserLiveActiveRef.current) {
                     startBrowserRecognition(true);
                   }
-                }, 280);
+                }, 160);
               };
-              browserRestartTimerRef.current = window.setTimeout(waitToListen, 450);
+              browserRestartTimerRef.current = window.setTimeout(waitToListen, 180);
             }
           });
           return;
@@ -514,7 +555,7 @@ export default function App() {
               if (browserLiveActiveRef.current) {
                 startBrowserRecognition(true);
               }
-            }, 300);
+            }, 180);
           }
         } else if (!continuousMode) {
           setVoiceState("idle");

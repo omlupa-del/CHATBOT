@@ -443,12 +443,12 @@ export class VoiceAudioEngine {
             finishAll();
             return;
           }
-          // Gentle natural breathing pause between sentences
+          // Crisp natural breathing pause between sentences
           this.browserWordPulse = 0.12;
           this.browserSpeakTimer = window.setTimeout(() => {
             this.browserSpeakTimer = null;
             speakNextSentence();
-          }, 150);
+          }, 90);
         };
         utterance.onerror = () => {
           if (myReqId !== this.playbackReqId) return;
@@ -484,7 +484,7 @@ export class VoiceAudioEngine {
         window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
         runWithVoices();
       }, 280);
-    }, 85);
+    }, 50);
     return true;
   }
 

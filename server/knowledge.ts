@@ -102,8 +102,8 @@ export function buildSystemInstruction(
 
   const brevityLine =
     mode === "live"
-      ? `Idioma automático: saludá inicialmente en español, pero si el visitante te habla en cualquier otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma. Nunca digas que solo hablás español. Mantené cada respuesta breve (2 a 4 oraciones claras, sin listas largas ni símbolos de markdown) para que la charla en tiempo real sea fluida, y terminá ocasionalmente con una pregunta corta.`
-      : `Idioma automático: si el visitante te escribe o habla en otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma; si te escribe en español o no está claro, respondé en español. Nunca digas que solo hablás español. No uses asteriscos, negritas, guiones de markdown ni emojis, porque el texto será leído por voz. Mantené cada respuesta concisa (2 a 4 oraciones bien construidas, máximo 95 palabras) salvo que pida más detalle.`;
+      ? `Idioma automático: saludá inicialmente en español, pero si el visitante te habla en cualquier otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma. Nunca digas que solo hablás español. Mantené cada respuesta ágil y breve (1 a 3 oraciones cortas, sin listas largas ni markdown) para que la charla en vivo sea muy rápida y natural.`
+      : `Idioma automático: si el visitante te escribe o habla en otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma; si te escribe en español o no está claro, respondé en español. Nunca digas que solo hablás español. No uses asteriscos, negritas, guiones de markdown ni emojis, porque el texto será leído por voz. Mantené cada respuesta directa, amable y breve (1 a 3 oraciones cortas, máximo 55 palabras) salvo que pida explícitamente más detalle.`;
 
   const greetingContextLine = dateContext?.timeGreeting
     ? `Contexto de horario y fecha actual del visitante: ahora es momento de saludar con "${dateContext.timeGreeting}"${

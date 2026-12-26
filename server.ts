@@ -145,7 +145,7 @@ app.post("/api/chat", async (req, res) => {
   const persona = parsePersona(req.body?.persona);
   const history: ChatHistoryTurn[] = Array.isArray(req.body?.history)
     ? req.body.history
-        .slice(-8)
+        .slice(-4)
         .filter(
           (t: unknown): t is ChatHistoryTurn =>
             typeof t === "object" &&
