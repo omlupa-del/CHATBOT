@@ -27,6 +27,7 @@ import {
 import type { VoiceAudioEngine } from "../lib/audioEngine";
 import { buildContextualGreeting } from "../lib/contextualGreeting";
 import { AnimatedPresenter } from "./AnimatedPresenter";
+import { PWAInstallButton } from "./PWAInstallButton";
 
 interface PresenterStageProps {
   persona: PersonaId;
@@ -48,6 +49,7 @@ interface PresenterStageProps {
   onDismissError: () => void;
   audioEngineRef: React.RefObject<VoiceAudioEngine | null>;
   mobileOnly?: boolean;
+  embedMode?: boolean;
   onShowFull?: () => void;
 }
 
@@ -226,6 +228,7 @@ export function PresenterStage({
   onDismissError,
   audioEngineRef,
   mobileOnly = false,
+  embedMode = false,
   onShowFull,
 }: PresenterStageProps) {
   const [inputValue, setInputValue] = useState("");
@@ -414,7 +417,7 @@ export function PresenterStage({
               );
             })()}
 
-            <div className="mt-2.5 flex items-center gap-2">
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <a
                 href={VORTEX_APP_URL}
                 target="_blank"
@@ -424,24 +427,29 @@ export function PresenterStage({
                 <span>Entrar a Vortex ID</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
-              <button
-                type="button"
-                onClick={handleShareApp}
-                aria-label="Compartir en redes sociales"
-                className="flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#243652] bg-[#101C30] px-3.5 text-xs font-medium whitespace-nowrap text-[#E2E8F0] transition-colors hover:border-[#38BDF8] hover:text-white"
-              >
-                {shareCopied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-[#38BDF8]" />
-                    <span>Copiado</span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="h-3.5 w-3.5" />
-                    <span>Compartir</span>
-                  </>
-                )}
-              </button>
+              {!embedMode && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleShareApp}
+                    aria-label="Compartir en redes sociales"
+                    className="flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#243652] bg-[#101C30] px-3.5 text-xs font-medium whitespace-nowrap text-[#E2E8F0] transition-colors hover:border-[#38BDF8] hover:text-white"
+                  >
+                    {shareCopied ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[#38BDF8]" />
+                        <span>Copiado</span>
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="h-3.5 w-3.5" />
+                        <span>Compartir</span>
+                      </>
+                    )}
+                  </button>
+                  <PWAInstallButton compact />
+                </>
+              )}
             </div>
           </div>
 
@@ -572,7 +580,7 @@ export function PresenterStage({
               </button>
             </div>
 
-            {onShowFull && (
+            {!embedMode && onShowFull && (
               <button
                 type="button"
                 onClick={onShowFull}
@@ -717,7 +725,7 @@ export function PresenterStage({
               <p className="text-xs font-medium tracking-wide text-[#38BDF8]">
                 Vortex ID · Sistema de Asistencia Médica
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={VORTEX_APP_URL}
                   target="_blank"
@@ -744,6 +752,7 @@ export function PresenterStage({
                     </>
                   )}
                 </button>
+                <PWAInstallButton />
               </div>
             </div>
             <h1

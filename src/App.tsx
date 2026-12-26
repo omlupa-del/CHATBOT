@@ -5,6 +5,7 @@ import { InteractiveSimulator } from "./components/InteractiveSimulator";
 import { SpecsAndFaq } from "./components/SpecsAndFaq";
 import { DemoRequestSection } from "./components/DemoRequestSection";
 import { ShareQrSection } from "./components/ShareQrSection";
+import { OfflineIndicator } from "./components/OfflineIndicator";
 import {
   PRESENTERS,
   type ChatMessage,
@@ -835,39 +836,41 @@ export default function App() {
           onDismissError={() => setErrorMsg(null)}
           audioEngineRef={audioEngineRef}
         />
+        <OfflineIndicator />
       </div>
     );
   }
 
   if (isEmbed) {
     return (
-      <div className="min-h-screen bg-[#060B14] text-[#F1F5F9]">
-        <main className="py-2">
-          <PresenterStage
-            persona={persona}
-            onSelectPersona={handleSelectPersona}
-            voiceState={voiceState}
-            liveActive={liveActive}
-            muted={muted}
-            onToggleMute={handleToggleMute}
-            onToggleLive={handleToggleLive}
-            onPlayWelcome={handlePlayWelcome}
-            onStopSpeech={handleStopSpeech}
-            onAskQuestion={handleAskQuestion}
-            onRecordPushToTalk={handleRecordPushToTalk}
-            onClearHistory={() => {
-              setMessages([]);
-              setLiveInputDraft("");
-              setLiveOutputDraft("");
-            }}
-            messages={messages}
-            liveInputDraft={liveInputDraft}
-            liveOutputDraft={liveOutputDraft}
-            errorMsg={errorMsg}
-            onDismissError={() => setErrorMsg(null)}
-            audioEngineRef={audioEngineRef}
-          />
-        </main>
+      <div className="min-h-[100dvh] bg-[#060B14] text-[#F1F5F9]">
+        <PresenterStage
+          mobileOnly
+          embedMode
+          persona={persona}
+          onSelectPersona={handleSelectPersona}
+          voiceState={voiceState}
+          liveActive={liveActive}
+          muted={muted}
+          onToggleMute={handleToggleMute}
+          onToggleLive={handleToggleLive}
+          onPlayWelcome={handlePlayWelcome}
+          onStopSpeech={handleStopSpeech}
+          onAskQuestion={handleAskQuestion}
+          onRecordPushToTalk={handleRecordPushToTalk}
+          onClearHistory={() => {
+            setMessages([]);
+            setLiveInputDraft("");
+            setLiveOutputDraft("");
+          }}
+          messages={messages}
+          liveInputDraft={liveInputDraft}
+          liveOutputDraft={liveOutputDraft}
+          errorMsg={errorMsg}
+          onDismissError={() => setErrorMsg(null)}
+          audioEngineRef={audioEngineRef}
+        />
+        <OfflineIndicator />
       </div>
     );
   }
@@ -1006,6 +1009,7 @@ export default function App() {
           </nav>
         </div>
       </footer>
+      <OfflineIndicator />
     </div>
   );
 }
