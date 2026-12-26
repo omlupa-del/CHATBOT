@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PresenterStage } from "./components/PresenterStage";
-import { BenefitsGrid } from "./components/BenefitsGrid";
-import { InteractiveSimulator } from "./components/InteractiveSimulator";
-import { SpecsAndFaq } from "./components/SpecsAndFaq";
-import { DemoRequestSection } from "./components/DemoRequestSection";
-import { ShareQrSection } from "./components/ShareQrSection";
 import { OfflineIndicator } from "./components/OfflineIndicator";
 import {
   PRESENTERS,
@@ -44,16 +39,21 @@ export default function App() {
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("embed") === "1"
   );
-  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
-    typeof window !== "undefined" ? window.matchMedia("(max-width: 767px)").matches : false
-  );
-  const [showFullOnMobile, setShowFullOnMobile] = useState(false);
+  const detectMobileDevice = () => {
+    if (typeof window === "undefined") return false;
+    const isNarrow = window.matchMedia("(max-width: 1023px)").matches;
+    const isMobileUA = /android|iphone|ipad|ipod|mobile/i.test(
+      window.navigator.userAgent || ""
+    );
+    return isNarrow || isMobileUA;
+  };
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(detectMobileDevice);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(max-width: 767px)");
-    const onChange = (ev: MediaQueryListEvent) => setIsMobileViewport(ev.matches);
-    setIsMobileViewport(mq.matches);
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const onChange = () => setIsMobileViewport(detectMobileDevice());
+    setIsMobileViewport(detectMobileDevice());
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
@@ -461,13 +461,17 @@ export default function App() {
           setVoiceState("idle");
           return;
         }
-        // Quietly keep listening on benign no-speech timeouts during hands-free mode
-        if (continuousMode && browserLiveActiveRef.current && errCode === "no-speech") {
+        // Quietly keep listening on benign timeouts/interruptions during hands-free mode
+        if (
+          continuousMode &&
+          browserLiveActiveRef.current &&
+          (errCode === "no-speech" || errCode === "aborted" || errCode === "network")
+        ) {
           browserRestartTimerRef.current = window.setTimeout(() => {
             if (browserLiveActiveRef.current && !audioEngineRef.current?.hasActiveAudio()) {
               startBrowserRecognition(true);
             }
-          }, 300);
+          }, errCode === "network" ? 900 : 320);
           return;
         }
         if (!continuousMode) {
@@ -526,6 +530,19 @@ export default function App() {
         }
         return true;
       } catch {
+        // Android Chrome occasionally throws while releasing audio focus after TTS; retry once in hands-free mode
+        if (continuousMode && browserLiveActiveRef.current) {
+          browserRestartTimerRef.current = window.setTimeout(() => {
+            if (browserLiveActiveRef.current && !audioEngineRef.current?.hasActiveAudio()) {
+              try {
+                recognition.start();
+              } catch {
+                // Next restart or user tap will resume
+              }
+            }
+          }, 420);
+          return true;
+        }
         return false;
       }
     },
@@ -709,18 +726,6 @@ export default function App() {
 
     audioEngineRef.current?.stopSpeechPlayback();
 
-    const isStaticNetlify =
-      typeof window !== "undefined" &&
-      window.location.hostname.endsWith(".netlify.app");
-
-    if (isStaticNetlify) {
-      const started = startBrowserRecognition(false);
-      if (!started) {
-        setErrorMsg("Tu navegador no admite dictado por voz. Escribí tu pregunta abajo.");
-      }
-      return;
-    }
-
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const preferredMime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
@@ -789,17 +794,6 @@ export default function App() {
     }
   }, [voiceState, handleAskQuestion, startBrowserRecognition, stopBrowserRecognition]);
 
-  // Smooth jump to presenter stage & ask a specific benefit/FAQ question aloud
-  const jumpAndAsk = useCallback(
-    (question: string) => {
-      document.getElementById("presentador")?.scrollIntoView({ behavior: "smooth" });
-      setTimeout(() => {
-        handleAskQuestion(question, "topic");
-      }, 280);
-    },
-    [handleAskQuestion]
-  );
-
   const handlePrimaryCta = () => {
     document.getElementById("presentador")?.scrollIntoView({ behavior: "smooth" });
     if (!liveActive) {
@@ -807,12 +801,11 @@ export default function App() {
     }
   };
 
-  if (isMobileViewport && !showFullOnMobile && !isEmbed) {
+  if (isMobileViewport && !isEmbed) {
     return (
       <div className="min-h-[100dvh] bg-[#060B14] text-[#F1F5F9]">
         <PresenterStage
           mobileOnly
-          onShowFull={() => setShowFullOnMobile(true)}
           persona={persona}
           onSelectPersona={handleSelectPersona}
           voiceState={voiceState}
@@ -876,11 +869,10 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#060B14] text-[#F1F5F9]">
-      {/* Strict 3-Zone Top Bar Contract */}
+    <div className="flex min-h-screen flex-col bg-[#060B14] text-[#F1F5F9]">
+      {/* Clean Minimal Top Bar */}
       <header className="sticky top-0 z-40 border-b border-[#1E2E47] bg-[#060B14]/92 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-8 px-5 sm:px-8">
-          {/* Zone 1: Single text element wordmark */}
+        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-6 px-5 sm:px-8">
           <a
             href="#presentador"
             className="font-display text-xl font-bold tracking-tight whitespace-nowrap shrink-0 text-white"
@@ -888,38 +880,6 @@ export default function App() {
             Vortex <span className="text-[#22D3EE]">ID</span>
           </a>
 
-          {/* Zone 2: 4 single-line nav links */}
-          <nav
-            aria-label="Navegación principal"
-            className="hidden items-center gap-7 text-sm font-medium text-[#94A3B8] md:flex"
-          >
-            <a
-              href="#presentador"
-              className="whitespace-nowrap shrink-0 transition-colors hover:text-white hover:underline hover:underline-offset-4"
-            >
-              Presentador
-            </a>
-            <a
-              href="#beneficios"
-              className="whitespace-nowrap shrink-0 transition-colors hover:text-white hover:underline hover:underline-offset-4"
-            >
-              Beneficios
-            </a>
-            <a
-              href="#demostracion"
-              className="whitespace-nowrap shrink-0 transition-colors hover:text-white hover:underline hover:underline-offset-4"
-            >
-              Demostración
-            </a>
-            <a
-              href="#especificaciones"
-              className="whitespace-nowrap shrink-0 transition-colors hover:text-white hover:underline hover:underline-offset-4"
-            >
-              Especificaciones
-            </a>
-          </nav>
-
-          {/* Zone 3: 1 primary action */}
           <button
             type="button"
             onClick={handlePrimaryCta}
@@ -930,7 +890,7 @@ export default function App() {
         </div>
       </header>
 
-      <main>
+      <main className="flex-1">
         <PresenterStage
           persona={persona}
           onSelectPersona={handleSelectPersona}
@@ -955,58 +915,27 @@ export default function App() {
           onDismissError={() => setErrorMsg(null)}
           audioEngineRef={audioEngineRef}
         />
-
-        <BenefitsGrid persona={persona} onAskAboutBenefit={jumpAndAsk} />
-
-        <InteractiveSimulator
-          persona={persona}
-          audioEngineRef={audioEngineRef}
-          onExplainMode={jumpAndAsk}
-        />
-
-        <SpecsAndFaq persona={persona} onListenFaq={jumpAndAsk} />
-
-        <DemoRequestSection />
-
-        <ShareQrSection />
       </main>
 
-      {/* Quiet Editorial Footer */}
-      <footer className="border-t border-[#1E2E47] bg-[#060B14] py-10">
-        <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-6 px-5 sm:flex-row sm:items-center sm:px-8">
+      {/* Quiet Minimal Footer */}
+      <footer className="border-t border-[#1E2E47] bg-[#060B14] py-6">
+        <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-4 px-5 sm:flex-row sm:items-center sm:px-8">
           <div className="flex flex-wrap items-baseline gap-3">
-            <span className="font-display text-lg font-bold tracking-tight text-white">
+            <span className="font-display text-base font-bold tracking-tight text-white">
               Vortex <span className="text-[#22D3EE]">ID</span>
             </span>
             <span className="text-xs text-[#94A3B8]">
               Sistema de Asistencia Médica
             </span>
           </div>
-          <nav className="flex flex-wrap items-center gap-6 text-xs text-[#94A3B8]">
-            <a href="#presentador" className="hover:text-white">
-              Presentador
-            </a>
-            <a href="#beneficios" className="hover:text-white">
-              Beneficios
-            </a>
-            <a href="#demostracion" className="hover:text-white">
-              Demostración
-            </a>
-            <a href="#especificaciones" className="hover:text-white">
-              Membresía
-            </a>
-            <a href="#compartir" className="hover:text-white">
-              Compartir / QR
-            </a>
-            <a
-              href="https://proyectososvortexid.netlify.app"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#7DD3FC] hover:text-white"
-            >
-              Ir al sistema
-            </a>
-          </nav>
+          <a
+            href="https://proyectososvortexid.netlify.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-medium text-[#7DD3FC] hover:text-white"
+          >
+            Entrar a Vortex ID
+          </a>
         </div>
       </footer>
       <OfflineIndicator />

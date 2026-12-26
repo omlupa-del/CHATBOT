@@ -116,6 +116,9 @@ export function AnimatedPresenter({
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
+            <clipPath id="atlasLogoClip">
+              <rect x="168" y="338" width="64" height="64" rx="12" />
+            </clipPath>
           </defs>
 
           {/* Ambient Studio Halo */}
@@ -145,22 +148,27 @@ export function AnimatedPresenter({
               d="M118 440 C124 366 146 334 176 326 L224 326 C254 334 276 366 282 440 Z"
               fill="url(#atlasDark)"
             />
-            {/* Vortex-inspired Chest Core Badge */}
-            <path
-              d="M200 342 L222 354 L217 380 L200 392 L183 380 L178 354 Z"
-              fill="#071222"
+            {/* Real Official Vortex ID Logo on Atlas Chest Core */}
+            <rect
+              x="166"
+              y="336"
+              width="68"
+              height="68"
+              rx="13"
+              fill="#051329"
               stroke="#38BDF8"
-              strokeOpacity={0.55 + ampLevel * 0.45}
-              strokeWidth="1.8"
-            />
-            <path
-              d="M188 367 H194 L197 359 L201 375 L205 363 L207 367 H212"
-              fill="none"
-              stroke={isSpeaking ? "#FB7185" : "#38BDF8"}
+              strokeOpacity={0.6 + ampLevel * 0.4}
               strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
               filter="url(#cyanGlow)"
+            />
+            <image
+              href={ASSETS.vortexLogo}
+              x="168"
+              y="338"
+              width="64"
+              height="64"
+              preserveAspectRatio="xMidYMid slice"
+              clipPath="url(#atlasLogoClip)"
             />
 
             {/* Neck hydraulics */}
@@ -431,6 +439,9 @@ export function AnimatedPresenter({
           <clipPath id="vegaMouthClip">
             <path d={`${upperLipPath} ${lowerLipPath}`} />
           </clipPath>
+          <clipPath id="vegaLogoClip">
+            <rect x="166" y="346" width="68" height="68" rx="10" />
+          </clipPath>
         </defs>
 
         {/* Soft Studio Rim Light */}
@@ -466,14 +477,6 @@ export function AnimatedPresenter({
             d="M66 440 C74 344 120 318 166 308 L234 308 C280 318 326 344 334 440 Z"
             fill="url(#vegaTop)"
           />
-          {/* Subtle Vortex Cyan Pin on Collar */}
-          <path
-            d="M200 342 L212 349 L209 364 L200 370 L191 364 L188 349 Z"
-            fill="#071222"
-            stroke="#38BDF8"
-            strokeWidth="1.2"
-          />
-          <circle cx="200" cy="356" r="2.5" fill="#FB7185" />
           {/* Neck */}
           <path
             d="M174 268 L226 268 L232 324 Q200 342 168 324 Z"
@@ -483,6 +486,27 @@ export function AnimatedPresenter({
           <path
             d="M164 316 Q200 334 236 316 L236 334 Q200 352 164 334 Z"
             fill="#243146"
+          />
+          {/* Real Official Vortex ID Logo printed on Vega's shirt */}
+          <rect
+            x="165"
+            y="345"
+            width="70"
+            height="70"
+            rx="11"
+            fill="#051329"
+            stroke="#38BDF8"
+            strokeOpacity="0.45"
+            strokeWidth="1.4"
+          />
+          <image
+            href={ASSETS.vortexLogo}
+            x="166"
+            y="346"
+            width="68"
+            height="68"
+            preserveAspectRatio="xMidYMid slice"
+            clipPath="url(#vegaLogoClip)"
           />
         </g>
 

@@ -18,7 +18,6 @@ import {
   ASSETS,
   PRESENTERS,
   QUICK_PROMPTS,
-  HERO_SPECS,
   VORTEX_APP_URL,
   type PersonaId,
   type ChatMessage,
@@ -50,7 +49,6 @@ interface PresenterStageProps {
   audioEngineRef: React.RefObject<VoiceAudioEngine | null>;
   mobileOnly?: boolean;
   embedMode?: boolean;
-  onShowFull?: () => void;
 }
 
 const STATE_LABELS: Record<VoiceState, string> = {
@@ -149,8 +147,8 @@ function DualPresenterStage({
                   style={{ opacity: activeGlow }}
                 />
 
-                {/* Subtle bottom gradient so name stays crisp */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#060B14]/95 via-[#060B14]/55 to-transparent" />
+                {/* Subtle bottom gradient so edge blends smoothly without dimming chest logos */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#060B14]/75 to-transparent" />
               </div>
 
               <div
@@ -229,7 +227,6 @@ export function PresenterStage({
   audioEngineRef,
   mobileOnly = false,
   embedMode = false,
-  onShowFull,
 }: PresenterStageProps) {
   const [inputValue, setInputValue] = useState("");
   const [shareCopied, setShareCopied] = useState(false);
@@ -580,15 +577,6 @@ export function PresenterStage({
               </button>
             </div>
 
-            {!embedMode && onShowFull && (
-              <button
-                type="button"
-                onClick={onShowFull}
-                className="mx-auto cursor-pointer pt-0.5 text-[11px] font-medium text-[#7D8EA8] underline underline-offset-4 hover:text-[#E2E8F0]"
-              >
-                Ver información completa
-              </button>
-            )}
           </div>
         </div>
       </section>
@@ -718,59 +706,36 @@ export function PresenterStage({
           </div>
         </div>
 
-        {/* Right Column: Headline, Live Transcript, Quick Prompts & Question Input */}
+        {/* Right Column: Action Buttons, Live Transcript, Quick Prompts & Question Input */}
         <div className="flex flex-col justify-between lg:col-span-7">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs font-medium tracking-wide text-[#38BDF8]">
-                Vortex ID · Sistema de Asistencia Médica
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <a
-                  href={VORTEX_APP_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E3A5F] bg-[#0B172A] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#67E8F9] transition-colors hover:border-[#06B6D4] hover:bg-[#11243E] hover:text-white"
-                >
-                  <span>Entrar a Vortex ID</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-                <button
-                  type="button"
-                  onClick={handleShareApp}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#243652] bg-[#0B172A] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#E2E8F0] transition-colors hover:border-[#38BDF8] hover:text-white"
-                >
-                  {shareCopied ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-[#38BDF8]" />
-                      <span>Copiado</span>
-                    </>
-                  ) : (
-                    <>
-                      <Share2 className="h-3.5 w-3.5" />
-                      <span>Compartir</span>
-                    </>
-                  )}
-                </button>
-                <PWAInstallButton />
-              </div>
-            </div>
-            <h1
-              className="mt-2 font-display font-semibold tracking-tight text-white"
-              style={{
-                fontSize: "clamp(2rem, 3.4vw, 3rem)",
-                lineHeight: 1.08,
-                textWrap: "balance",
-              }}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <a
+              href={VORTEX_APP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#1E3A5F] bg-[#0B172A] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-[#67E8F9] transition-colors hover:border-[#06B6D4] hover:bg-[#11243E] hover:text-white"
             >
-              Tu vida protegida a un solo escaneo
-            </h1>
-            <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed tracking-wide text-[#B4C0D3]">
-              Conversa con {currentPresenter.name} y descubre un Sistema de Asistencia Médica
-              pensado para vos y tu familia: auxilio urgente siempre gratuito, historia clínica QR
-              protegida con PIN, alertas climáticas en viaje y tu llavero físico de regalo al
-              ayudar a sostener esta red.
-            </p>
+              <span>Entrar a Vortex ID</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+            <button
+              type="button"
+              onClick={handleShareApp}
+              className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#243652] bg-[#0B172A] px-3.5 py-1.5 text-xs font-medium whitespace-nowrap text-[#E2E8F0] transition-colors hover:border-[#38BDF8] hover:text-white"
+            >
+              {shareCopied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-[#38BDF8]" />
+                  <span>Copiado</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>Compartir</span>
+                </>
+              )}
+            </button>
+            <PWAInstallButton />
           </div>
 
           {errorMsg && (
@@ -793,7 +758,7 @@ export function PresenterStage({
           )}
 
           {/* Live Conversation Transcript */}
-          <div className="mt-6 flex min-h-[260px] flex-1 flex-col overflow-hidden rounded-2xl border border-[#1E2E47] bg-[#0B1424]">
+          <div className="mt-3 flex min-h-[260px] flex-1 flex-col overflow-hidden rounded-2xl border border-[#1E2E47] bg-[#0B1424]">
             <div className="flex items-center justify-between border-b border-[#192840] px-5 py-3">
               <span className="text-xs font-medium text-[#94A3B8]">
                 Conversación con {currentPresenter.name}
@@ -810,7 +775,7 @@ export function PresenterStage({
               )}
             </div>
 
-            <div className="transcript-scroll max-h-[290px] flex-1 space-y-4 overflow-y-auto px-5 py-4 lg:max-h-[320px]">
+            <div className="transcript-scroll max-h-[360px] flex-1 space-y-4 overflow-y-auto px-5 py-4 lg:max-h-[420px]">
               {messages.length === 0 && !liveInputDraft && !liveOutputDraft ? (
                 <div className="flex h-full min-h-[160px] flex-col justify-center gap-2 py-4">
                   {contextualGreeting.occasion && (
@@ -969,23 +934,6 @@ export function PresenterStage({
             </form>
           </div>
         </div>
-      </div>
-
-      {/* Full-Width Unboxed Metric Strip */}
-      <div className="mt-10 grid grid-cols-2 gap-y-6 border-t border-b border-[#1E2E47] py-6 sm:grid-cols-4 sm:gap-y-0">
-        {HERO_SPECS.map((spec, idx) => (
-          <div
-            key={spec.label}
-            className={`${
-              idx > 0 ? "sm:border-l sm:border-[#1E2E47] sm:pl-6" : ""
-            } ${idx % 2 === 1 ? "border-l border-[#1E2E47] pl-5 sm:border-l" : "pr-4"}`}
-          >
-            <p className="font-mono text-2xl font-medium tracking-tight text-white tabular-nums">
-              {spec.value}
-            </p>
-            <p className="mt-1 text-xs text-[#94A3B8]">{spec.label}</p>
-          </div>
-        ))}
       </div>
     </section>
   );

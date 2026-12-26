@@ -281,54 +281,88 @@ export class VoiceAudioEngine {
       return { prefix: "es", locale: "es-AR" };
     };
 
-    const pickWarmestVoice = (
+    const pickDistinctVoice = (
       voices: SpeechSynthesisVoice[],
-      targetPrefix: string
-    ): SpeechSynthesisVoice | null => {
+      targetPrefix: string,
+      targetPersona: "vega" | "atlas"
+    ): { voice: SpeechSynthesisVoice | null; matchesRequestedGender: boolean } => {
       const normLang = (v: SpeechSynthesisVoice) =>
         v.lang.replace("_", "-").toLowerCase();
       const candidates = voices.filter((v) =>
         normLang(v).startsWith(targetPrefix)
       );
-      if (candidates.length === 0) return null;
-
-      const femaleHint =
-        /female|dalia|elena|paloma|salome|isabela|paulina|monica|helena|sabina|lucia|sofia|laura|camila|mia|samantha|victoria|karen|zira|aria|jenny|amelie|alice|anna|vitoria|francisca|elsa|marisol/i;
-      const maleHint =
-        /male|alonso|tomas|jorge|diego|gonzalo|emilio|pablo|carlos|juan|raul|alvaro|daniel|david|mark|alex|thomas|lucas|ricardo|felipe|antonio/i;
-      const harshHint = /espeak|compact|eloquence|festival|fred|albert|zarvox|trinoids/i;
-      const naturalHint = /natural|neural|online|google|wavenet|enhanced|premium|studio/i;
-
-      let best: SpeechSynthesisVoice = candidates[0];
-      let bestScore = -999;
-
-      for (const v of candidates) {
-        const lang = normLang(v);
-        const name = v.name || "";
-        let score = 0;
-
-        if (naturalHint.test(name)) score += 60;
-        if (harshHint.test(name)) score -= 80;
-        if (persona === "vega" && femaleHint.test(name)) score += 28;
-        if (persona === "atlas" && maleHint.test(name)) score += 28;
-        if (persona === "vega" && maleHint.test(name)) score -= 18;
-        if (persona === "atlas" && femaleHint.test(name)) score -= 18;
-
-        if (targetPrefix === "es") {
-          if (lang === "es-ar" || lang === "es-uy") score += 24;
-          else if (lang === "es-us" || lang === "es-419" || lang === "es-mx") score += 18;
-          else if (lang === "es-es") score += 10;
-        }
-        // Prefer cloud/high-quality voices over low-fi legacy local synths when available
-        if (!v.localService && /google|microsoft/i.test(name)) score += 20;
-
-        if (score > bestScore) {
-          bestScore = score;
-          best = v;
-        }
+      if (candidates.length === 0) {
+        return { voice: null, matchesRequestedGender: false };
       }
 
-      return best;
+      const femaleHint =
+        /\b(female|mujer|femenin\w*|dalia|elena|paloma|salome|isabela|paulina|monica|helena|sabina|lucia|sofia|laura|camila|mia|samantha|victoria|karen|zira|aria|jenny|amelie|alice|anna|vitoria|francisca|elsa|marisol|conchita|penelope|lupe|maria|esmeralda|rosa|beatriz|valeria|catalina|alejandra|fernanda|veronica|natalia|andrea|daniela|gabriela|carolina|patricia|martha|sandra|claudia|ana|elvira|carmen|mónica|lucía|sofía|maría|verónica|sfb|eec|eea)\b/i;
+      const maleHint =
+        /\b(male|hombre|masculin\w*|alonso|tomas|jorge|diego|gonzalo|emilio|pablo|carlos|juan|raul|alvaro|daniel|david|mark|alex|thomas|lucas|ricardo|felipe|antonio|enrique|miguel|andres|pedro|roberto|fernando|sergio|hector|mateo|santiago|rafael|eduardo|gerardo|oscar|nicolas|dario|ramiro|emiliano|tomás|raúl|álvaro|andrés|héctor|óscar|nicolás|darío|tpc|tpd|eed|eef)\b/i;
+      const harshHint = /\b(espeak|compact|eloquence|festival|fred|albert|zarvox|trinoids)\b/i;
+      const naturalHint = /\b(natural|neural|online|google|wavenet|enhanced|premium|studio|microsoft)\b/i;
+
+      const detectVoiceGender = (v: SpeechSynthesisVoice): "female" | "male" | "unknown" => {
+        const text = `${v.name || ""} ${v.voiceURI || ""}`;
+        const hasMale = maleHint.test(text);
+        const hasFemale = femaleHint.test(text);
+        if (hasMale && !hasFemale) return "male";
+        if (hasFemale && !hasMale) return "female";
+        // Chrome's generic "Google español" and "Google español de Estados Unidos" voices are female
+        if (/google\s+español|google\s+spanish/i.test(text)) return "female";
+        return "unknown";
+      };
+
+      const scoreFor = (v: SpeechSynthesisVoice, p: "vega" | "atlas") => {
+        const lang = normLang(v);
+        const text = `${v.name || ""} ${v.voiceURI || ""}`;
+        const gender = detectVoiceGender(v);
+        let score = 0;
+
+        // Gender accuracy MUST outweigh cloud/natural hints so Atlas never grabs a female Google voice over a real male voice
+        if (p === "vega") {
+          if (gender === "female") score += 200;
+          else if (gender === "male") score -= 250;
+        } else {
+          if (gender === "male") score += 200;
+          else if (gender === "female") score -= 250;
+        }
+
+        if (naturalHint.test(text)) score += 40;
+        if (harshHint.test(text)) score -= 120;
+
+        if (targetPrefix === "es") {
+          if (lang === "es-ar" || lang === "es-uy") score += 22;
+          else if (lang === "es-us" || lang === "es-419" || lang === "es-mx") score += 16;
+          else if (lang === "es-es") score += 10;
+        }
+        if (!v.localService && /google|microsoft/i.test(text)) score += 15;
+
+        return score;
+      };
+
+      const rankedFor = (p: "vega" | "atlas") =>
+        [...candidates].sort((a, b) => scoreFor(b, p) - scoreFor(a, p));
+
+      const vegaRanked = rankedFor("vega");
+      const atlasRanked = rankedFor("atlas");
+      const vegaVoice = vegaRanked[0];
+      let atlasVoice = atlasRanked[0];
+
+      // Guarantee Atlas picks a different voice than Vega if 2+ voices exist
+      if (candidates.length >= 2 && atlasVoice.voiceURI === vegaVoice.voiceURI) {
+        const alt = atlasRanked.find((v) => v.voiceURI !== vegaVoice.voiceURI);
+        if (alt) atlasVoice = alt;
+      }
+
+      const chosen = targetPersona === "vega" ? vegaVoice : atlasVoice;
+      const chosenGender = detectVoiceGender(chosen);
+      const matchesRequestedGender =
+        targetPersona === "vega"
+          ? chosenGender === "female"
+          : chosenGender === "male";
+
+      return { voice: chosen, matchesRequestedGender };
     };
 
     // Split text gently at sentence boundaries for natural human breathing pauses
@@ -344,7 +378,11 @@ export class VoiceAudioEngine {
 
       const { prefix, locale } = detectLanguage(text);
       const voices = window.speechSynthesis.getVoices();
-      const chosenVoice = pickWarmestVoice(voices, prefix);
+      const { voice: chosenVoice, matchesRequestedGender } = pickDistinctVoice(
+        voices,
+        prefix,
+        persona
+      );
       const sentences = splitSentences(text);
 
       if (sentences.length === 0) {
@@ -379,9 +417,15 @@ export class VoiceAudioEngine {
           utterance.voice = chosenVoice;
         }
         utterance.lang = chosenVoice?.lang || locale;
-        // Warm, unhurried human cadence tuned softly per presenter (no robotic distortion)
-        utterance.rate = persona === "vega" ? 0.94 : 0.93;
-        utterance.pitch = persona === "vega" ? 1.03 : 0.96;
+        // Distinct vocal identity for Vega (warm female) vs Atlas (deep male android).
+        // If the browser only exposes female/unknown voices for Atlas, drop pitch decisively so he sounds clearly male.
+        if (persona === "vega") {
+          utterance.rate = matchesRequestedGender ? 0.96 : 0.98;
+          utterance.pitch = matchesRequestedGender ? 1.07 : 1.2;
+        } else {
+          utterance.rate = matchesRequestedGender ? 0.93 : 0.91;
+          utterance.pitch = matchesRequestedGender ? 0.92 : 0.8;
+        }
         utterance.volume = this.muted ? 0 : 1;
 
         utterance.onstart = () => {

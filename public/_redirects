@@ -1,1 +1,4 @@
+/api/chat /.netlify/functions/chat 200!
+/api/tts /.netlify/functions/tts 200!
+/api/transcribe /.netlify/functions/transcribe 200!
 /* /index.html 200
