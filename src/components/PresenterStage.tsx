@@ -124,7 +124,7 @@ function DualPresenterStage({
               aria-pressed={active}
               aria-label={`Elegir a ${item.name}, ${item.roleLabel}`}
               className={`group relative flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06B6D4] ${
-                compact ? "min-h-[215px]" : "min-h-[300px] lg:min-h-[360px]"
+                compact ? "min-h-[190px]" : "min-h-[300px] lg:min-h-[360px]"
               } ${
                 active
                   ? "border-[#06B6D4] bg-[#0B172A] shadow-[0_0_22px_rgba(6,182,212,0.22)]"
@@ -337,26 +337,26 @@ export function PresenterStage({
               />
             </div>
 
-            {/* Warm Family Protection Banner bridging presenters and live status bar */}
+            {/* Warm Family Protection Banner bridging presenters and live status bar (doubled on mobile for crisp large portrait framing) */}
             <div
-              className={`relative h-[68px] w-full shrink-0 overflow-hidden border-t transition-colors duration-200 ${
+              className={`relative h-[136px] w-full shrink-0 overflow-hidden border-t transition-colors duration-200 ${
                 isSpeaking ? "border-[#38BDF8]/70" : "border-[#1E2E47]"
               }`}
             >
               <img
                 src={ASSETS.vortexFamilyBanner}
                 alt="Familia protegida con Vortex ID"
-                className="h-full w-full object-cover object-[80%_28%]"
+                className="h-full w-full object-cover object-[86%_22%]"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/82 to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/75 to-transparent"
               />
-              <div className="relative z-10 flex h-full max-w-[66%] flex-col justify-center px-4">
-                <p className="font-display text-xs leading-tight font-semibold tracking-tight text-white">
+              <div className="relative z-10 flex h-full max-w-[54%] flex-col justify-center px-4">
+                <p className="font-display text-sm leading-tight font-semibold tracking-tight text-white">
                   Protegé a quienes más querés
                 </p>
-                <p className="mt-0.5 text-[10px] leading-snug text-[#BAE6FD]">
+                <p className="mt-1.5 text-[11px] leading-snug text-[#BAE6FD]">
                   Auxilio 107 / 911 gratis · Ficha SOS verificada · En cada viaje
                 </p>
               </div>
@@ -625,24 +625,24 @@ export function PresenterStage({
 
               {/* Warm Family Protection Banner bridging presenters and live status bar */}
               <div
-                className={`relative h-[86px] w-full shrink-0 overflow-hidden border-t transition-colors duration-200 ${
+                className={`relative h-[120px] w-full shrink-0 overflow-hidden border-t transition-colors duration-200 ${
                   isSpeaking ? "border-[#38BDF8]/70" : "border-[#1E2E47]"
                 }`}
               >
                 <img
                   src={ASSETS.vortexFamilyBanner}
                   alt="Familia protegida con Vortex ID"
-                  className="h-full w-full object-cover object-[82%_26%]"
+                  className="h-full w-full object-cover object-[86%_22%]"
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/84 to-transparent"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/78 to-transparent"
                 />
-                <div className="relative z-10 flex h-full max-w-[62%] flex-col justify-center px-4">
-                  <p className="font-display text-sm leading-tight font-semibold tracking-tight text-white">
+                <div className="relative z-10 flex h-full max-w-[54%] flex-col justify-center px-4">
+                  <p className="font-display text-base leading-tight font-semibold tracking-tight text-white">
                     Protegé a quienes más querés
                   </p>
-                  <p className="mt-1 text-[11px] leading-snug text-[#BAE6FD]">
+                  <p className="mt-1.5 text-xs leading-snug text-[#BAE6FD]">
                     Auxilio 107 / 911 siempre gratuito · Ficha SOS verificada con PIN · En cada viaje
                   </p>
                 </div>

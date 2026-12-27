@@ -73,6 +73,7 @@ export class VoiceAudioEngine {
   private browserKeepAliveTimer: number | null = null;
   private browserSentenceSafetyTimer: number | null = null;
   private wavSafetyTimer: number | null = null;
+  private pinnedBrowserVoiceUri: Partial<Record<"vega" | "atlas", string>> = {};
 
   private ensurePlaybackContext(): AudioContext {
     if (!this.playbackCtx || this.playbackCtx.state === "closed") {
@@ -411,7 +412,18 @@ export class VoiceAudioEngine {
         if (alt) atlasVoice = alt;
       }
 
-      const chosen = targetPersona === "vega" ? vegaVoice : atlasVoice;
+      const chosen = (() => {
+        const pinnedUri = this.pinnedBrowserVoiceUri[targetPersona];
+        if (pinnedUri) {
+          const match = candidates.find((v) => v.voiceURI === pinnedUri);
+          if (match) return match;
+        }
+        const picked = targetPersona === "vega" ? vegaVoice : atlasVoice;
+        if (picked && targetPrefix === "es") {
+          this.pinnedBrowserVoiceUri[targetPersona] = picked.voiceURI;
+        }
+        return picked;
+      })();
       const chosenGender = detectVoiceGender(chosen);
       const matchesRequestedGender =
         targetPersona === "vega"

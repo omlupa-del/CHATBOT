@@ -268,7 +268,7 @@ export default function App() {
     }
 
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 9000);
     try {
       const res = await fetch("/api/tts", {
         method: "POST",

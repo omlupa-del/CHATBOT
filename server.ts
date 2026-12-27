@@ -310,7 +310,7 @@ app.post("/api/tts", async (req, res) => {
   } catch (err) {
     if (isRateLimitError(err)) {
       // Back off for 30 minutes so we don't spam the exhausted Free Tier quota
-      ttsCooldownUntil = Date.now() + 30 * 60 * 1000;
+      ttsCooldownUntil = Date.now() + 20 * 1000;
       console.warn("[/api/tts] Cuota diaria alcanzada; usando voz integrada del navegador.");
       res.json({ fallback: "browser_tts", voice: profile.voiceName });
       return;

@@ -95,7 +95,7 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
     return jsonResponse(200, payload);
   } catch (err) {
     if (isRateLimitError(err)) {
-      ttsCooldownUntil = Date.now() + 30 * 60 * 1000;
+      ttsCooldownUntil = Date.now() + 20 * 1000;
     }
     console.warn(`[tts] ${describeApiError(err)} (${persona}) — usando voz del navegador.`);
     return jsonResponse(200, { fallback: "browser_tts", voice: profile.voiceName });
