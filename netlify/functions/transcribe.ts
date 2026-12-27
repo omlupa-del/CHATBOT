@@ -1,4 +1,5 @@
 import {
+  describeApiError,
   getAudioClient,
   isRateLimitError,
   jsonResponse,
@@ -26,6 +27,7 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
 
   const audioAi = getAudioClient();
   if (!audioAi) {
+    console.warn("[transcribe] Falta GEMINI_API_KEY en Netlify.");
     return jsonResponse(503, {
       error: "Configura GEMINI_API_KEY en Netlify para habilitar la transcripción en la nube.",
     });
@@ -57,6 +59,7 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
 
     return jsonResponse(200, { transcript });
   } catch (err) {
+    console.warn(`[transcribe] ${describeApiError(err)}.`);
     if (isRateLimitError(err)) {
       return jsonResponse(429, {
         error: "Se alcanzó el límite temporal de transcripción. Intenta en unos segundos.",

@@ -55,6 +55,31 @@ export function isRateLimitError(err: unknown): boolean {
   );
 }
 
+export function describeApiError(err: unknown): string {
+  const raw = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  if (isRateLimitError(err)) {
+    return "Límite de cuota temporal (429 / RESOURCE_EXHAUSTED)";
+  }
+  if (
+    raw.includes("api_key_invalid") ||
+    raw.includes("permission_denied") ||
+    raw.includes("unauthorized") ||
+    raw.includes("401") ||
+    raw.includes("403")
+  ) {
+    return "Clave GEMINI_API_KEY inválida o sin permiso (401/403)";
+  }
+  if (raw.includes("timeout") || raw.includes("aborted") || raw.includes("etimedout")) {
+    return "Tiempo de espera agotado al contactar Gemini";
+  }
+  const safeMsg = (err instanceof Error ? err.message : String(err))
+    .replace(/AIza[0-9A-Za-z_-]+/g, "[CLAVE_OCULTA]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 140);
+  return `Error de API: ${safeMsg || "desconocido"}`;
+}
+
 export function cleanTextForSpeech(input: string): string {
   return input
     .replace(

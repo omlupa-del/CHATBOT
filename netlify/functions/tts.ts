@@ -1,6 +1,7 @@
 import { PERSONA_PROFILES } from "../../server/knowledge.ts";
 import {
   cleanTextForSpeech,
+  describeApiError,
   getAudioClient,
   isRateLimitError,
   jsonResponse,
@@ -38,7 +39,12 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
   }
 
   const audioAi = getAudioClient();
-  if (!audioAi || Date.now() < ttsCooldownUntil) {
+  if (!audioAi) {
+    console.warn(`[tts] Falta GEMINI_API_KEY en Netlify (${persona}); usando voz del navegador.`);
+    return jsonResponse(200, { fallback: "browser_tts", voice: profile.voiceName });
+  }
+  if (Date.now() < ttsCooldownUntil) {
+    console.warn(`[tts] En pausa temporal por cuota (429) (${persona}); usando voz del navegador.`);
     return jsonResponse(200, { fallback: "browser_tts", voice: profile.voiceName });
   }
 
@@ -70,6 +76,7 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
 
     const audio = interaction.output_audio;
     if (!audio?.data) {
+      console.warn(`[tts] Gemini no devolvió audio (${persona}); usando voz del navegador.`);
       return jsonResponse(200, { fallback: "browser_tts", voice: profile.voiceName });
     }
 
@@ -90,6 +97,7 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
     if (isRateLimitError(err)) {
       ttsCooldownUntil = Date.now() + 30 * 60 * 1000;
     }
+    console.warn(`[tts] ${describeApiError(err)} (${persona}) — usando voz del navegador.`);
     return jsonResponse(200, { fallback: "browser_tts", voice: profile.voiceName });
   }
 }

@@ -27,6 +27,7 @@ import type { VoiceAudioEngine } from "../lib/audioEngine";
 import { buildContextualGreeting } from "../lib/contextualGreeting";
 import { AnimatedPresenter } from "./AnimatedPresenter";
 import { PWAInstallButton } from "./PWAInstallButton";
+import { SpatialKeychain } from "./SpatialKeychain";
 
 interface PresenterStageProps {
   persona: PersonaId;
@@ -123,7 +124,7 @@ function DualPresenterStage({
               aria-pressed={active}
               aria-label={`Elegir a ${item.name}, ${item.roleLabel}`}
               className={`group relative flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06B6D4] ${
-                compact ? "min-h-[215px]" : "min-h-[300px] lg:min-h-[360px]"
+                compact ? "min-h-[185px]" : "min-h-[260px] lg:min-h-[300px]"
               } ${
                 active
                   ? "border-[#06B6D4] bg-[#0B172A] shadow-[0_0_22px_rgba(6,182,212,0.22)]"
@@ -188,20 +189,13 @@ function DualPresenterStage({
         })}
       </div>
 
-      {/* Shared QR Keychain Emblem tucked neatly at lower seam between both presenters */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-[52px] left-1/2 z-20 w-[44px] -translate-x-1/2 overflow-hidden rounded-lg border border-[#38BDF8]/50 bg-[#060B14]/92 p-0.5 shadow-[0_6px_18px_rgba(6,182,212,0.28)] sm:w-[48px]"
-      >
-        <div className="aspect-[3/4.2] w-full overflow-hidden rounded-md bg-[#050A12]">
-          <img
-            src={ASSETS.vortexKeychain}
-            alt="Llavero QR Vortex ID"
-            referrerPolicy="no-referrer"
-            className="h-full w-full object-cover object-left"
-          />
-        </div>
-      </div>
+      {/* Dedicated spatial orbital 3D showcase for the high-res double-sided Vortex ID QR keychain */}
+      <SpatialKeychain
+        persona={persona}
+        isSpeaking={isSpeaking}
+        ampLevel={ampLevel}
+        compact={compact}
+      />
     </div>
   );
 }

@@ -44,6 +44,111 @@
   }
 }
 
+/* Spatial orbital & holographic keyframes for the floating Vortex ID keychain */
+@keyframes spatial-float {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0px) rotateZ(-1.2deg);
+  }
+  50% {
+    transform: translate3d(0px, -6px, 0px) rotateZ(1.4deg);
+  }
+}
+
+@keyframes spatial-float-speaking {
+  0%, 100% {
+    transform: translate3d(0px, -2px, 0px) rotateZ(-2.5deg);
+  }
+  25% {
+    transform: translate3d(1.5px, -8px, 0px) rotateZ(2deg);
+  }
+  50% {
+    transform: translate3d(0px, -4px, 0px) rotateZ(2.8deg);
+  }
+  75% {
+    transform: translate3d(-1.5px, -9px, 0px) rotateZ(-1.8deg);
+  }
+}
+
+@keyframes spatial-orbit-spin {
+  from {
+    transform: rotateX(68deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(68deg) rotateZ(360deg);
+  }
+}
+
+@keyframes spatial-orbit-spin-rev {
+  from {
+    transform: rotateX(66deg) rotateY(-24deg) rotateZ(360deg);
+  }
+  to {
+    transform: rotateX(66deg) rotateY(-24deg) rotateZ(0deg);
+  }
+}
+
+@keyframes spatial-orbit-vertical {
+  from {
+    transform: rotateY(72deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateY(72deg) rotateZ(360deg);
+  }
+}
+
+@keyframes spatial-holo-sweep {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 0.45;
+  }
+  82% {
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(240%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes spatial-twinkle {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes spatial-aura-pulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes spatial-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0px);
+  }
+}
+
 .presenter-idle {
   animation: presenter-breathe 5.5s ease-in-out infinite;
 }
@@ -52,13 +157,105 @@
   animation: scan-line 2.1s ease-in-out infinite;
 }
 
+.spatial-float {
+  animation: spatial-float 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.spatial-float-speaking {
+  animation: spatial-float-speaking 2.1s ease-in-out infinite;
+  will-change: transform;
+}
+
+.spatial-orbit-primary {
+  animation: spatial-orbit-spin 8.5s linear infinite;
+  will-change: transform;
+}
+
+.spatial-orbit-primary-fast {
+  animation: spatial-orbit-spin 3.2s linear infinite;
+  will-change: transform;
+}
+
+.spatial-orbit-secondary {
+  animation: spatial-orbit-spin-rev 12s linear infinite;
+  will-change: transform;
+}
+
+.spatial-orbit-secondary-fast {
+  animation: spatial-orbit-spin-rev 4.4s linear infinite;
+  will-change: transform;
+}
+
+.spatial-orbit-vertical {
+  animation: spatial-orbit-vertical 14s linear infinite;
+  will-change: transform;
+}
+
+.spatial-holo-sweep {
+  animation: spatial-holo-sweep 4.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.spatial-holo-sweep-fast {
+  animation: spatial-holo-sweep 1.9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.spatial-twinkle {
+  animation: spatial-twinkle 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.spatial-aura {
+  animation: spatial-aura-pulse 3.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.spatial-modal-in {
+  animation: spatial-modal-in 0.22s ease-out both;
+}
+
+.spatial-perspective {
+  perspective: 900px;
+}
+
+.spatial-card-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spatial-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.spatial-face-back {
+  transform: rotateY(180deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .presenter-idle,
-  .qr-scan-line {
+  .qr-scan-line,
+  .spatial-float,
+  .spatial-float-speaking,
+  .spatial-orbit-primary,
+  .spatial-orbit-primary-fast,
+  .spatial-orbit-secondary,
+  .spatial-orbit-secondary-fast,
+  .spatial-orbit-vertical,
+  .spatial-holo-sweep,
+  .spatial-holo-sweep-fast,
+  .spatial-twinkle,
+  .spatial-aura,
+  .spatial-modal-in {
     animation: none;
+  }
+  .spatial-card-3d {
+    transition: none;
   }
 }
 
