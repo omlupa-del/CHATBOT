@@ -1,3 +1,5 @@
+import familiaVortex5Url from "../assets/familia-vortex-5.jpg";
+
 export type PersonaId = "vega" | "atlas";
 
 export type VoiceState =
@@ -33,7 +35,7 @@ export const ASSETS = {
   vortexKeychain: "/assets/aistudio/LLAVERO_VORTEX_ID_e349ee91.png",
   vortexKeychainFront: "/assets/llavero-frente.png",
   vortexKeychainBack: "/assets/llavero-dorso.png",
-  vortexFamilyBanner: "/assets/familia-vortex.jpg",
+  vortexFamilyBanner: familiaVortex5Url,
 } as const;
 
 export const PRESENTERS: Record<PersonaId, PresenterMeta> = {

@@ -406,7 +406,7 @@ export function PresenterStage({
               <img
                 src={ASSETS.vortexFamilyBanner}
                 alt="Familia de cinco integrantes protegida con Vortex ID"
-                className="absolute inset-0 h-full w-full object-cover object-[84%_20%]"
+                className="absolute inset-0 h-full w-full object-cover object-[84%_26%]"
               />
               <div
                 aria-hidden="true"
@@ -695,7 +695,7 @@ export function PresenterStage({
                 <img
                   src={ASSETS.vortexFamilyBanner}
                   alt="Familia de cinco integrantes protegida con Vortex ID"
-                  className="absolute inset-0 h-full w-full object-cover object-[84%_20%]"
+                  className="absolute inset-0 h-full w-full object-cover object-[84%_28%]"
                 />
                 <div
                   aria-hidden="true"
