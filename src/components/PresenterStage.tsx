@@ -80,49 +80,54 @@ function AnimatedVortexLogoBadge({
   isSpeaking: boolean;
   compact?: boolean;
 }) {
-  const sizeClass = compact ? "h-[52px] w-[52px]" : "h-[58px] w-[58px]";
-  const innerClass = compact ? "h-[36px] w-[36px]" : "h-[40px] w-[40px]";
+  const sizeClass = compact ? "h-[58px] w-[58px]" : "h-[66px] w-[66px]";
+  const innerClass = compact ? "h-[44px] w-[44px]" : "h-[50px] w-[50px]";
 
   return (
     <div
-      aria-hidden="true"
-      className={`logo-magic-float relative shrink-0 ${sizeClass} flex items-center justify-center`}
+      className={`logo-magic-float relative z-10 flex shrink-0 ${sizeClass} items-center justify-center`}
     >
       {/* Breathing cyan aura */}
       <div
-        className="logo-glow-pulse pointer-events-none absolute -inset-1 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.52)_0%,rgba(6,182,212,0.16)_52%,transparent_75%)]"
-        style={{ opacity: isSpeaking ? 0.95 : 0.7 }}
+        aria-hidden="true"
+        className="logo-glow-pulse pointer-events-none absolute -inset-1.5 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.6)_0%,rgba(6,182,212,0.22)_50%,transparent_75%)]"
+        style={{ opacity: isSpeaking ? 1 : 0.78 }}
       />
 
       {/* Outer counter-rotating orbital energy ring */}
       <div
-        className={`pointer-events-none absolute inset-0 rounded-full border border-[#38BDF8]/45 border-t-[#7DD3FC] border-r-transparent ${
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 rounded-full border-[1.5px] border-[#38BDF8]/55 border-t-[#E0F2FE] border-r-transparent ${
           isSpeaking ? "logo-orbit-cw-fast" : "logo-orbit-cw"
         }`}
       >
-        <span className="absolute -top-[2.5px] left-1/2 h-[5px] w-[5px] -translate-x-1/2 rounded-full bg-[#BAE6FD] shadow-[0_0_8px_#38BDF8]" />
+        <span className="absolute -top-[3px] left-1/2 h-[6px] w-[6px] -translate-x-1/2 rounded-full bg-[#E0F2FE] shadow-[0_0_10px_#38BDF8]" />
       </div>
 
       {/* Inner opposite-spinning dashed ring */}
       <div
-        className={`pointer-events-none absolute inset-[4px] rounded-full border border-dashed border-[#06B6D4]/55 ${
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-[3px] rounded-full border border-dashed border-[#06B6D4]/70 ${
           isSpeaking ? "logo-orbit-ccw-fast" : "logo-orbit-ccw"
         }`}
       >
-        <span className="absolute -bottom-[2px] left-1/2 h-[3.5px] w-[3.5px] -translate-x-1/2 rounded-full bg-[#38BDF8] shadow-[0_0_6px_#06B6D4]" />
+        <span className="absolute -bottom-[2.5px] left-1/2 h-[4.5px] w-[4.5px] -translate-x-1/2 rounded-full bg-[#38BDF8] shadow-[0_0_8px_#06B6D4]" />
       </div>
 
-      {/* Official Vortex ID logo medallion with diagonal sheen */}
+      {/* Official Vortex ID shield medallion with diagonal light sheen */}
       <div
-        className={`relative ${innerClass} overflow-hidden rounded-xl border border-[#38BDF8]/75 bg-[#060B14] shadow-[0_0_16px_rgba(6,182,212,0.42)]`}
+        className={`relative z-10 ${innerClass} overflow-hidden rounded-full border border-[#38BDF8]/85 bg-[#041020] shadow-[0_0_20px_rgba(6,182,212,0.5)]`}
       >
         <img
-          src={ASSETS.vortexLogo}
-          alt="Logo Vortex ID"
+          src={ASSETS.vortexShield}
+          alt="Logo oficial Vortex ID"
           referrerPolicy="no-referrer"
-          className="h-full w-full object-cover"
+          className="h-full w-full scale-105 object-cover"
         />
-        <span className="logo-sheen pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/55 to-transparent" />
+        <span
+          aria-hidden="true"
+          className="logo-sheen pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/55 to-transparent"
+        />
       </div>
     </div>
   );
@@ -145,7 +150,7 @@ function DualPresenterStage({
       {/* Shared Vortex ID Logo Badge (top-center, never covers either face) */}
       <div className="pointer-events-none absolute top-2.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-[#1E3A5F]/90 bg-[#060B14]/90 px-2.5 py-1 shadow-md backdrop-blur-sm">
         <img
-          src={ASSETS.vortexLogo}
+          src={ASSETS.vortexShield}
           alt="Logo oficial Vortex ID"
           referrerPolicy="no-referrer"
           className="h-5 w-5 rounded object-cover"
@@ -401,11 +406,11 @@ export function PresenterStage({
               <img
                 src={ASSETS.vortexFamilyBanner}
                 alt="Familia de cinco integrantes protegida con Vortex ID"
-                className="h-full w-full object-cover object-[84%_20%]"
+                className="absolute inset-0 h-full w-full object-cover object-[84%_20%]"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/82 via-42% to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/85 via-44% to-transparent"
               />
               <div className="relative z-10 flex h-full max-w-[58%] items-center gap-2.5 px-3">
                 <AnimatedVortexLogoBadge isSpeaking={isSpeaking} compact />
@@ -690,11 +695,11 @@ export function PresenterStage({
                 <img
                   src={ASSETS.vortexFamilyBanner}
                   alt="Familia de cinco integrantes protegida con Vortex ID"
-                  className="h-full w-full object-cover object-[84%_20%]"
+                  className="absolute inset-0 h-full w-full object-cover object-[84%_20%]"
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/85 via-44% to-transparent"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/88 via-45% to-transparent"
                 />
                 <div className="relative z-10 flex h-full max-w-[56%] items-center gap-3 px-3.5">
                   <AnimatedVortexLogoBadge isSpeaking={isSpeaking} />

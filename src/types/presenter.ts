@@ -29,6 +29,7 @@ export const VORTEX_APP_URL = "https://proyectososvortexid.netlify.app";
 
 export const ASSETS = {
   vortexLogo: "/assets/aistudio/WhatsApp_Image_2026-11-19_at_18.31.07_7af786a3.jpeg",
+  vortexShield: "/assets/vortex-shield.png",
   vortexKeychain: "/assets/aistudio/LLAVERO_VORTEX_ID_e349ee91.png",
   vortexKeychainFront: "/assets/llavero-frente.png",
   vortexKeychainBack: "/assets/llavero-dorso.png",
