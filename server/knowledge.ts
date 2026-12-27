@@ -26,7 +26,7 @@ export const PERSONA_PROFILES: Record<PersonaId, PersonaProfile> = {
     roleLabel: "Androide",
     voiceName: "Charon",
     ttsStyle:
-      "Voz masculina serena, articulada, precisa y amable en español neutro, tono de especialista en sistemas de emergencia y seguridad.",
+      "Voz masculina grave, serena, clara, firme y cercana en español neutro, ritmo ágil y natural de especialista en sistemas de emergencia y seguridad.",
     greetingText:
       "Soy Atlas, tu especialista virtual de Vortex ID. En una emergencia cada segundo cuenta: el auxilio urgente es siempre gratuito, y tu llavero QR vincula tu ficha médica verificada y protegida con PIN. ¿En qué te puedo ayudar?",
   },
@@ -105,8 +105,8 @@ export function buildSystemInstruction(
 
   const brevityLine =
     mode === "live"
-      ? `Idioma automático: saludá inicialmente en español, pero si el visitante te habla en cualquier otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma. Nunca digas que solo hablás español. Mantené cada respuesta ágil y breve (1 a 3 oraciones cortas, sin listas largas ni markdown) para que la charla en vivo sea muy rápida y natural.`
-      : `Idioma automático: si el visitante te escribe o habla en otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma; si te escribe en español o no está claro, respondé en español. Nunca digas que solo hablás español. No uses asteriscos, negritas, guiones de markdown ni emojis, porque el texto será leído por voz. Mantené cada respuesta directa, amable y breve (1 a 3 oraciones cortas, máximo 55 palabras) salvo que pida explícitamente más detalle.`;
+      ? `Idioma automático: saludá inicialmente en español, pero si el visitante te habla en cualquier otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma. Nunca digas que solo hablás español. Mantené cada respuesta ágil y breve (1 a 2 oraciones cortas, sin listas largas ni markdown) para que la charla en vivo sea instantánea y natural.`
+      : `Idioma automático: si el visitante te escribe o habla en otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma; si te escribe en español o no está claro, respondé en español. Nunca digas que solo hablás español. No uses asteriscos, negritas, guiones de markdown ni emojis, porque el texto será leído por voz. Mantené cada respuesta directa, amable y muy ágil (1 a 2 oraciones cortas, máximo 38 palabras) salvo que pida explícitamente el paso a paso o más detalle.`;
 
   const greetingContextLine = dateContext?.timeGreeting
     ? `Contexto de horario y fecha actual del visitante: ahora es momento de saludar con "${dateContext.timeGreeting}"${

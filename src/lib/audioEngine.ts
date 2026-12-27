@@ -252,11 +252,11 @@ export class VoiceAudioEngine {
       const finish = () => {
         if (completed) return;
         completed = true;
-        if (this.wavSafetyTimer !== null) {
+        this.activeSources.delete(source);
+        if (this.activeSources.size === 0 && this.wavSafetyTimer !== null) {
           window.clearTimeout(this.wavSafetyTimer);
           this.wavSafetyTimer = null;
         }
-        this.activeSources.delete(source);
         if (myReqId !== this.playbackReqId) return;
         if (onEnd) onEnd();
         if (this.activeSources.size === 0 && !this.browserSpeaking && this.onEndedCallback) {
@@ -273,6 +273,62 @@ export class VoiceAudioEngine {
 
       // Guaranteed completion even if a mobile browser drops AudioBufferSourceNode.onended
       this.wavSafetyTimer = window.setTimeout(finish, Math.ceil((decoded.duration + 1.2) * 1000));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Queue a second WAV chunk seamlessly right after the currently playing chunk (zero gap)
+  public async appendWavBase64(base64: string, onEnd?: () => void): Promise<boolean> {
+    const myReqId = this.playbackReqId;
+    try {
+      const ctx = this.ensurePlaybackContext();
+      if (!this.analyser || ctx.state !== "running") return false;
+
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+
+      const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
+      if (myReqId !== this.playbackReqId) return false;
+
+      const source = ctx.createBufferSource();
+      source.buffer = decoded;
+      source.connect(this.analyser);
+
+      let completed = false;
+      const startAt = Math.max(ctx.currentTime + 0.02, this.nextStartTime);
+      this.nextStartTime = startAt + decoded.duration;
+      const totalRemainMs = Math.ceil((this.nextStartTime - ctx.currentTime + 1.2) * 1000);
+
+      const finish = () => {
+        if (completed) return;
+        completed = true;
+        this.activeSources.delete(source);
+        if (myReqId !== this.playbackReqId) return;
+        if (this.activeSources.size === 0) {
+          if (this.wavSafetyTimer !== null) {
+            window.clearTimeout(this.wavSafetyTimer);
+            this.wavSafetyTimer = null;
+          }
+          if (onEnd) onEnd();
+          if (!this.browserSpeaking && this.onEndedCallback) {
+            this.onEndedCallback();
+          }
+        }
+      };
+
+      this.activeSources.add(source);
+      source.onended = finish;
+      source.start(startAt);
+
+      if (this.wavSafetyTimer !== null) {
+        window.clearTimeout(this.wavSafetyTimer);
+      }
+      this.wavSafetyTimer = window.setTimeout(finish, Math.max(1500, totalRemainMs));
       return true;
     } catch {
       return false;
@@ -353,9 +409,9 @@ export class VoiceAudioEngine {
       }
 
       const femaleHint =
-        /\b(female|mujer|femenin\w*|dalia|elena|paloma|salome|isabela|paulina|monica|helena|sabina|lucia|sofia|laura|camila|mia|samantha|victoria|karen|zira|aria|jenny|amelie|alice|anna|vitoria|francisca|elsa|marisol|conchita|penelope|lupe|maria|esmeralda|rosa|beatriz|valeria|catalina|alejandra|fernanda|veronica|natalia|andrea|daniela|gabriela|carolina|patricia|martha|sandra|claudia|ana|elvira|carmen|mónica|lucía|sofía|maría|verónica|sfb|eec|eea)\b/i;
+        /\b(female|mujer|femenin\w*|dalia|elena|paloma|salome|isabela|paulina|monica|helena|sabina|lucia|sofia|laura|camila|mia|samantha|victoria|karen|zira|aria|jenny|amelie|alice|anna|vitoria|francisca|elsa|marisol|conchita|penelope|lupe|maria|esmeralda|rosa|beatriz|valeria|catalina|alejandra|fernanda|veronica|natalia|andrea|daniela|gabriela|carolina|patricia|martha|sandra|claudia|ana|elvira|carmen|mónica|lucía|sofía|maría|verónica|sfb|eec|eea|tpf)\b/i;
       const maleHint =
-        /\b(male|hombre|masculin\w*|alonso|tomas|jorge|diego|gonzalo|emilio|pablo|carlos|juan|raul|alvaro|daniel|david|mark|alex|thomas|lucas|ricardo|felipe|antonio|enrique|miguel|andres|pedro|roberto|fernando|sergio|hector|mateo|santiago|rafael|eduardo|gerardo|oscar|nicolas|dario|ramiro|emiliano|tomás|raúl|álvaro|andrés|héctor|óscar|nicolás|darío|tpc|tpd|eed|eef)\b/i;
+        /\b(male|hombre|masculin\w*|alonso|tomas|jorge|diego|gonzalo|emilio|pablo|carlos|juan|raul|alvaro|daniel|david|mark|alex|thomas|lucas|ricardo|felipe|antonio|enrique|miguel|andres|pedro|roberto|fernando|sergio|hector|mateo|santiago|rafael|eduardo|gerardo|oscar|nicolas|dario|ramiro|emiliano|tomás|raúl|álvaro|andrés|héctor|óscar|nicolás|darío|tpc|tpd|eed|eee|eef|sfd|cfd|cfc|efd|efe)\b/i;
       const harshHint = /\b(espeak|compact|eloquence|festival|fred|albert|zarvox|trinoids)\b/i;
       const naturalHint = /\b(natural|neural|online|google|wavenet|enhanced|premium|studio|microsoft)\b/i;
 
@@ -378,14 +434,16 @@ export class VoiceAudioEngine {
 
         // Gender accuracy MUST outweigh cloud/natural hints so Atlas never grabs a female Google voice over a real male voice
         if (p === "vega") {
-          if (gender === "female") score += 200;
-          else if (gender === "male") score -= 250;
+          if (gender === "female") score += 220;
+          else if (gender === "male") score -= 280;
         } else {
-          if (gender === "male") score += 200;
-          else if (gender === "female") score -= 250;
+          if (gender === "male") score += 240;
+          else if (gender === "female") score -= 300;
+          // On Android Chrome, local voices actually obey pitch shifting, whereas cloud Google voices ignore it
+          else if (v.localService) score += 60;
         }
 
-        if (naturalHint.test(text)) score += 40;
+        if (naturalHint.test(text) && !(p === "atlas" && gender !== "male")) score += 40;
         if (harshHint.test(text)) score -= 120;
 
         if (targetPrefix === "es") {
@@ -393,7 +451,9 @@ export class VoiceAudioEngine {
           else if (lang === "es-us" || lang === "es-419" || lang === "es-mx") score += 16;
           else if (lang === "es-es") score += 10;
         }
-        if (!v.localService && /google|microsoft/i.test(text)) score += 15;
+        if (!v.localService && /google|microsoft/i.test(text) && !(p === "atlas" && gender !== "male")) {
+          score += 15;
+        }
 
         return score;
       };
@@ -419,7 +479,12 @@ export class VoiceAudioEngine {
           if (match) return match;
         }
         const picked = targetPersona === "vega" ? vegaVoice : atlasVoice;
-        if (picked && targetPrefix === "es") {
+        const pickedGender = detectVoiceGender(picked);
+        const matches =
+          targetPersona === "vega" ? pickedGender === "female" : pickedGender === "male";
+        // Only lock in the fallback voice when its gender genuinely matches the presenter,
+        // so a late-loading real male voice can still replace a temporary female fallback for Atlas!
+        if (picked && targetPrefix === "es" && matches) {
           this.pinnedBrowserVoiceUri[targetPersona] = picked.voiceURI;
         }
         return picked;
@@ -524,8 +589,8 @@ export class VoiceAudioEngine {
           utterance.rate = matchesRequestedGender ? 1.0 : 1.01;
           utterance.pitch = matchesRequestedGender ? 1.09 : 1.2;
         } else {
-          utterance.rate = matchesRequestedGender ? 0.93 : 0.91;
-          utterance.pitch = matchesRequestedGender ? 0.92 : 0.8;
+          utterance.rate = matchesRequestedGender ? 0.94 : 0.92;
+          utterance.pitch = matchesRequestedGender ? 0.92 : 0.72;
         }
         utterance.volume = this.muted ? 0 : 1;
 

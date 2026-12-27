@@ -228,7 +228,45 @@ export default function App() {
     setLiveOutputDraft("");
   }, []);
 
-  // Synthesize & play a Spanish response via /api/tts, seamlessly falling back to browser voice if quota is reached
+  // Fetch a single TTS chunk from /api/tts with caching and bounded timeout
+  const fetchTtsAudio = useCallback(
+    async (chunkText: string, activePersona: PersonaId): Promise<string | null> => {
+      const cleaned = chunkText.trim();
+      if (!cleaned) return null;
+      const cacheKey = `${activePersona}:${cleaned}`;
+      const cached = clientTtsCacheRef.current.get(cacheKey);
+      if (cached) return cached;
+
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 11500);
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: cleaned, persona: activePersona }),
+          signal: controller.signal,
+        });
+        window.clearTimeout(timeoutId);
+        const contentType = res.headers.get("content-type") || "";
+        if (!res.ok || !contentType.includes("application/json")) return null;
+        const data = (await res.json()) as { audioBase64?: string };
+        if (!data.audioBase64) return null;
+        if (clientTtsCacheRef.current.size >= 40) {
+          const oldest = clientTtsCacheRef.current.keys().next().value;
+          if (oldest) clientTtsCacheRef.current.delete(oldest);
+        }
+        clientTtsCacheRef.current.set(cacheKey, data.audioBase64);
+        return data.audioBase64;
+      } catch {
+        window.clearTimeout(timeoutId);
+        return null;
+      }
+    },
+    []
+  );
+
+  // Synthesize & play a Spanish response via /api/tts in one single request so voice timbre
+  // stays 100% consistent across every sentence and API quota lasts 4x longer
   const speakText = useCallback(
     async (text: string, activePersona: PersonaId, onFinished?: () => void) => {
       const reqId = ++speechReqIdRef.current;
@@ -241,72 +279,34 @@ export default function App() {
         if (onFinished) onFinished();
       };
 
-    const startBrowserFallback = () => {
-      if (reqId !== speechReqIdRef.current) return;
-      setVoiceState("speaking");
-      const started = audioEngineRef.current?.speakWithBrowserFallback(
-        text,
-        activePersona,
-        finishSpeaking
-      );
-      if (!started) {
-        finishSpeaking();
-      }
-    };
-
-    const cacheKey = `${activePersona}:${text.trim()}`;
-    const cachedAudio = clientTtsCacheRef.current.get(cacheKey);
-    if (cachedAudio) {
-      const ok = await audioEngineRef.current?.playWavBase64(cachedAudio, finishSpeaking);
-      if (reqId !== speechReqIdRef.current) return;
-      if (ok) {
-        setVoiceState("speaking");
-        return;
-      }
-      startBrowserFallback();
-      return;
-    }
-
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 9000);
-    try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, persona: activePersona }),
-        signal: controller.signal,
-      });
-      window.clearTimeout(timeoutId);
-      if (reqId !== speechReqIdRef.current) return;
-      const contentType = res.headers.get("content-type") || "";
-      if (res.ok && contentType.includes("application/json")) {
-        const data = (await res.json()) as {
-          audioBase64?: string;
-          fallback?: string;
-          error?: string;
-        };
+      const startBrowserFallback = (fallbackText: string = text) => {
         if (reqId !== speechReqIdRef.current) return;
-        if (data.audioBase64) {
-          if (clientTtsCacheRef.current.size >= 25) {
-            const oldest = clientTtsCacheRef.current.keys().next().value;
-            if (oldest) clientTtsCacheRef.current.delete(oldest);
-          }
-          clientTtsCacheRef.current.set(cacheKey, data.audioBase64);
-          const ok = await audioEngineRef.current?.playWavBase64(data.audioBase64, finishSpeaking);
-          if (reqId !== speechReqIdRef.current) return;
-          if (ok) {
-            setVoiceState("speaking");
-            return;
-          }
+        setVoiceState("speaking");
+        const started = audioEngineRef.current?.speakWithBrowserFallback(
+          fallbackText,
+          activePersona,
+          finishSpeaking
+        );
+        if (!started) {
+          finishSpeaking();
+        }
+      };
+
+      const fullTrimmed = text.trim();
+      const audio = await fetchTtsAudio(fullTrimmed, activePersona);
+      if (reqId !== speechReqIdRef.current) return;
+      if (audio) {
+        const ok = await audioEngineRef.current?.playWavBase64(audio, finishSpeaking);
+        if (reqId !== speechReqIdRef.current) return;
+        if (ok) {
+          setVoiceState("speaking");
+          return;
         }
       }
-      // Seamless local Spanish voice fallback (keeps lip-sync & waveform alive with zero errors)
-      startBrowserFallback();
-    } catch {
-      window.clearTimeout(timeoutId);
-      startBrowserFallback();
-    }
-  }, []);
+      startBrowserFallback(fullTrimmed);
+    },
+    [fetchTtsAudio]
+  );
 
   // Ask question via Gemini Helium (or send directly into Live session when liveActive!)
   const handleAskQuestion = useCallback(

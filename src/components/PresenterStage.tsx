@@ -73,6 +73,61 @@ interface DualPresenterStageProps {
   compact?: boolean;
 }
 
+function AnimatedVortexLogoBadge({
+  isSpeaking,
+  compact = false,
+}: {
+  isSpeaking: boolean;
+  compact?: boolean;
+}) {
+  const sizeClass = compact ? "h-[52px] w-[52px]" : "h-[58px] w-[58px]";
+  const innerClass = compact ? "h-[36px] w-[36px]" : "h-[40px] w-[40px]";
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`logo-magic-float relative shrink-0 ${sizeClass} flex items-center justify-center`}
+    >
+      {/* Breathing cyan aura */}
+      <div
+        className="logo-glow-pulse pointer-events-none absolute -inset-1 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.52)_0%,rgba(6,182,212,0.16)_52%,transparent_75%)]"
+        style={{ opacity: isSpeaking ? 0.95 : 0.7 }}
+      />
+
+      {/* Outer counter-rotating orbital energy ring */}
+      <div
+        className={`pointer-events-none absolute inset-0 rounded-full border border-[#38BDF8]/45 border-t-[#7DD3FC] border-r-transparent ${
+          isSpeaking ? "logo-orbit-cw-fast" : "logo-orbit-cw"
+        }`}
+      >
+        <span className="absolute -top-[2.5px] left-1/2 h-[5px] w-[5px] -translate-x-1/2 rounded-full bg-[#BAE6FD] shadow-[0_0_8px_#38BDF8]" />
+      </div>
+
+      {/* Inner opposite-spinning dashed ring */}
+      <div
+        className={`pointer-events-none absolute inset-[4px] rounded-full border border-dashed border-[#06B6D4]/55 ${
+          isSpeaking ? "logo-orbit-ccw-fast" : "logo-orbit-ccw"
+        }`}
+      >
+        <span className="absolute -bottom-[2px] left-1/2 h-[3.5px] w-[3.5px] -translate-x-1/2 rounded-full bg-[#38BDF8] shadow-[0_0_6px_#06B6D4]" />
+      </div>
+
+      {/* Official Vortex ID logo medallion with diagonal sheen */}
+      <div
+        className={`relative ${innerClass} overflow-hidden rounded-xl border border-[#38BDF8]/75 bg-[#060B14] shadow-[0_0_16px_rgba(6,182,212,0.42)]`}
+      >
+        <img
+          src={ASSETS.vortexLogo}
+          alt="Logo Vortex ID"
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover"
+        />
+        <span className="logo-sheen pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/55 to-transparent" />
+      </div>
+    </div>
+  );
+}
+
 function DualPresenterStage({
   persona,
   onSelectPersona,
@@ -337,7 +392,7 @@ export function PresenterStage({
               />
             </div>
 
-            {/* Warm Family Protection Banner bridging presenters and live status bar (doubled on mobile for crisp large portrait framing) */}
+            {/* Warm Family Protection Banner (5 family members + magical animated Vortex ID logo on the left) */}
             <div
               className={`relative h-[136px] w-full shrink-0 overflow-hidden border-t transition-colors duration-200 ${
                 isSpeaking ? "border-[#38BDF8]/70" : "border-[#1E2E47]"
@@ -345,20 +400,23 @@ export function PresenterStage({
             >
               <img
                 src={ASSETS.vortexFamilyBanner}
-                alt="Familia protegida con Vortex ID"
-                className="h-full w-full object-cover object-[86%_22%]"
+                alt="Familia de cinco integrantes protegida con Vortex ID"
+                className="h-full w-full object-cover object-[84%_20%]"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/75 to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/82 via-42% to-transparent"
               />
-              <div className="relative z-10 flex h-full max-w-[54%] flex-col justify-center px-4">
-                <p className="font-display text-sm leading-tight font-semibold tracking-tight text-white">
-                  Protegé a quienes más querés
-                </p>
-                <p className="mt-1.5 text-[11px] leading-snug text-[#BAE6FD]">
-                  Auxilio 107 / 911 gratis · Ficha SOS verificada · En cada viaje
-                </p>
+              <div className="relative z-10 flex h-full max-w-[58%] items-center gap-2.5 px-3">
+                <AnimatedVortexLogoBadge isSpeaking={isSpeaking} compact />
+                <div className="min-w-0">
+                  <p className="font-display text-[13px] leading-tight font-semibold tracking-tight text-white">
+                    Protegé a quienes más querés
+                  </p>
+                  <p className="mt-1 text-[10.5px] leading-snug text-[#BAE6FD]">
+                    Auxilio 107 / 911 gratis · Ficha SOS · En cada viaje
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -623,7 +681,7 @@ export function PresenterStage({
                 />
               </div>
 
-              {/* Warm Family Protection Banner bridging presenters and live status bar */}
+              {/* Warm Family Protection Banner (5 family members + magical animated Vortex ID logo on the left) */}
               <div
                 className={`relative h-[120px] w-full shrink-0 overflow-hidden border-t transition-colors duration-200 ${
                   isSpeaking ? "border-[#38BDF8]/70" : "border-[#1E2E47]"
@@ -631,20 +689,23 @@ export function PresenterStage({
               >
                 <img
                   src={ASSETS.vortexFamilyBanner}
-                  alt="Familia protegida con Vortex ID"
-                  className="h-full w-full object-cover object-[86%_22%]"
+                  alt="Familia de cinco integrantes protegida con Vortex ID"
+                  className="h-full w-full object-cover object-[84%_20%]"
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/78 to-transparent"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/85 via-44% to-transparent"
                 />
-                <div className="relative z-10 flex h-full max-w-[54%] flex-col justify-center px-4">
-                  <p className="font-display text-base leading-tight font-semibold tracking-tight text-white">
-                    Protegé a quienes más querés
-                  </p>
-                  <p className="mt-1.5 text-xs leading-snug text-[#BAE6FD]">
-                    Auxilio 107 / 911 siempre gratuito · Ficha SOS verificada con PIN · En cada viaje
-                  </p>
+                <div className="relative z-10 flex h-full max-w-[56%] items-center gap-3 px-3.5">
+                  <AnimatedVortexLogoBadge isSpeaking={isSpeaking} />
+                  <div className="min-w-0">
+                    <p className="font-display text-[15px] leading-tight font-semibold tracking-tight text-white">
+                      Protegé a quienes más querés
+                    </p>
+                    <p className="mt-1 text-[11.5px] leading-snug text-[#BAE6FD]">
+                      Auxilio 107 / 911 gratis · Ficha SOS verificada · En cada viaje
+                    </p>
+                  </div>
                 </div>
               </div>
 

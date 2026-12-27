@@ -47,6 +47,27 @@ function isRateLimitError(err: unknown): boolean {
   );
 }
 
+function isDailyQuotaError(err: unknown): boolean {
+  const raw = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return raw.includes("per day") || raw.includes("daily") || raw.includes("requests per day");
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`timeout:${label}`)), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 function extractErrorMessage(err: unknown): { status: number; message: string } {
   const raw = err instanceof Error ? err.message : String(err);
   if (raw.includes("API_KEY_INVALID") || raw.includes("PERMISSION_DENIED") || raw.includes("403")) {
@@ -233,12 +254,14 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-// In-memory cache & rate-limit cooldown for /api/tts (preserves Free Tier quota)
+// In-memory cache & per-model cooldowns for /api/tts
+const TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"] as const;
+const TTS_ATTEMPT_TIMEOUT_MS = 9000;
 const ttsCache = new Map<string, { audioBase64: string; mimeType: string; voice: string }>();
-const TTS_CACHE_MAX = 50;
-let ttsCooldownUntil = 0;
+const TTS_CACHE_MAX = 60;
+const ttsModelCooldownUntil = new Map<string, number>();
 
-// 2. Neural Spanish Speech Synthesis via Gemini TTS (gemini-3.8-flash-lite-tts)
+// 2. Neural Spanish Speech Synthesis via Gemini TTS (dual-model with automatic failover)
 app.post("/api/tts", async (req, res) => {
   const rawText = typeof req.body?.text === "string" ? req.body.text.trim() : "";
   const persona = parsePersona(req.body?.persona);
@@ -257,67 +280,78 @@ app.post("/api/tts", async (req, res) => {
     return;
   }
 
-  if (Date.now() < ttsCooldownUntil) {
+  const now = Date.now();
+  const availableModels = TTS_MODELS.filter((m) => (ttsModelCooldownUntil.get(m) ?? 0) <= now);
+  if (availableModels.length === 0) {
     res.json({ fallback: "browser_tts", voice: profile.voiceName });
     return;
   }
 
-  try {
-    const interaction = await audioAi.interactions.create({
-      model: "gemini-3.8-flash-lite-tts",
-      input: [
-        {
-          type: "text",
-          text,
-          annotations: [
+  for (const model of availableModels) {
+    try {
+      const interaction = await withTimeout(
+        audioAi.interactions.create({
+          model,
+          input: [
             {
-              type: "speech_metadata",
-              style: profile.ttsStyle,
+              type: "text",
+              text,
+              annotations: [
+                {
+                  type: "speech_metadata",
+                  style: profile.ttsStyle,
+                },
+              ],
             },
           ],
-        },
-      ],
-      response_format: { type: "audio" },
-      generation_config: {
-        speech_config: [
-          {
-            voice: profile.voiceName,
+          response_format: { type: "audio" },
+          generation_config: {
+            speech_config: [
+              {
+                voice: profile.voiceName,
+              },
+            ],
           },
-        ],
-      },
-      store: false,
-    });
+          store: false,
+        }),
+        TTS_ATTEMPT_TIMEOUT_MS,
+        model
+      );
 
-    const audio = interaction.output_audio;
-    if (!audio?.data) {
-      res.json({ fallback: "browser_tts", voice: profile.voiceName });
+      const audio = interaction.output_audio;
+      if (!audio?.data) {
+        console.warn(`[/api/tts] ${model} no devolvió audio; probando modelo alternativo.`);
+        continue;
+      }
+
+      const payload = {
+        audioBase64: audio.data,
+        mimeType: audio.mime_type || "audio/wav",
+        voice: profile.voiceName,
+      };
+
+      if (ttsCache.size >= TTS_CACHE_MAX) {
+        const oldestKey = ttsCache.keys().next().value;
+        if (oldestKey) ttsCache.delete(oldestKey);
+      }
+      ttsCache.set(cacheKey, payload);
+
+      res.json(payload);
       return;
+    } catch (err) {
+      if (isDailyQuotaError(err)) {
+        ttsModelCooldownUntil.set(model, Date.now() + 30 * 60 * 1000);
+        console.warn(`[/api/tts] ${model} agotó cuota diaria; cambiando a modelo alternativo.`);
+      } else if (isRateLimitError(err)) {
+        ttsModelCooldownUntil.set(model, Date.now() + 12 * 1000);
+        console.warn(`[/api/tts] ${model} límite temporal; cambiando a modelo alternativo.`);
+      } else {
+        console.warn(`[/api/tts] Error en ${model}; probando alternativa.`);
+      }
     }
-
-    const payload = {
-      audioBase64: audio.data,
-      mimeType: audio.mime_type || "audio/wav",
-      voice: profile.voiceName,
-    };
-
-    if (ttsCache.size >= TTS_CACHE_MAX) {
-      const oldestKey = ttsCache.keys().next().value;
-      if (oldestKey) ttsCache.delete(oldestKey);
-    }
-    ttsCache.set(cacheKey, payload);
-
-    res.json(payload);
-  } catch (err) {
-    if (isRateLimitError(err)) {
-      // Back off for 30 minutes so we don't spam the exhausted Free Tier quota
-      ttsCooldownUntil = Date.now() + 20 * 1000;
-      console.warn("[/api/tts] Cuota diaria alcanzada; usando voz integrada del navegador.");
-      res.json({ fallback: "browser_tts", voice: profile.voiceName });
-      return;
-    }
-    console.warn("[/api/tts] Error de síntesis en nube; usando voz del navegador.");
-    res.json({ fallback: "browser_tts", voice: profile.voiceName });
   }
+
+  res.json({ fallback: "browser_tts", voice: profile.voiceName });
 });
 
 // 3. Push-to-Talk Audio Transcription (gemini-3.5-transcribe)
