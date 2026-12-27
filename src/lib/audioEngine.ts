@@ -70,6 +70,9 @@ export class VoiceAudioEngine {
   private browserWordPulse = 0;
   private playbackReqId = 0;
   private browserSpeakTimer: number | null = null;
+  private browserKeepAliveTimer: number | null = null;
+  private browserSentenceSafetyTimer: number | null = null;
+  private wavSafetyTimer: number | null = null;
 
   private ensurePlaybackContext(): AudioContext {
     if (!this.playbackCtx || this.playbackCtx.state === "closed") {
@@ -79,8 +82,8 @@ export class VoiceAudioEngine {
       this.gainNode.gain.value = this.muted ? 0 : 1;
 
       this.analyser = this.playbackCtx.createAnalyser();
-      this.analyser.fftSize = 256;
-      this.analyser.smoothingTimeConstant = 0.55;
+      this.analyser.fftSize = 512;
+      this.analyser.smoothingTimeConstant = 0.5;
       this.dataArray = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount));
 
       // Route analyser BEFORE mute gain so mouth/lip-sync tracks speech even when muted
@@ -92,6 +95,23 @@ export class VoiceAudioEngine {
       this.playbackCtx.resume().catch(() => {});
     }
     return this.playbackCtx;
+  }
+
+  // Call synchronously inside user click/tap handlers so iOS Safari and Android Chrome unlock AudioContext
+  public unlock() {
+    try {
+      const ctx = this.ensurePlaybackContext();
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      const silentBuffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      const source = ctx.createBufferSource();
+      source.buffer = silentBuffer;
+      source.connect(ctx.destination);
+      source.start(0);
+    } catch {
+      // Ignore unlock failures on restricted browsers
+    }
   }
 
   public setMuted(muted: boolean) {
@@ -122,25 +142,26 @@ export class VoiceAudioEngine {
       return { level: 0, mouthOpen: 0, bars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
     }
     this.analyser.getByteFrequencyData(this.dataArray);
-    // Speech formant bins (~250Hz - 3200Hz at 24kHz / 256 FFT ≈ bin width 93.75Hz -> bins 3..34)
+    // Wide speech formant band (~100Hz - 4200Hz at 48kHz / 512 FFT -> bins 1..48)
+    // so both Atlas's deep male voice and Vega's warm voice drive crisp lip-sync
     let speechSum = 0;
     let peak = 0;
-    const startBin = 2;
-    const endBin = Math.min(34, this.dataArray.length);
+    const startBin = 1;
+    const endBin = Math.min(48, this.dataArray.length);
     for (let i = startBin; i < endBin; i++) {
       const v = this.dataArray[i];
       speechSum += v;
       if (v > peak) peak = v;
     }
     const avgSpeech = speechSum / Math.max(1, endBin - startBin);
-    const level = Math.min(1, avgSpeech / 130);
+    const level = Math.min(1, avgSpeech / 115);
     // Emphasize vowel dynamics so lips open and close clearly on each syllable
-    const combined = (avgSpeech * 0.65 + peak * 0.35) / 145;
-    const mouthOpen = combined < 0.09 ? 0 : Math.min(1, Math.pow(combined, 0.92));
+    const combined = (avgSpeech * 0.62 + peak * 0.38) / 132;
+    const mouthOpen = combined < 0.07 ? 0 : Math.min(1, Math.pow(combined, 0.88));
 
     const bars: number[] = [];
     for (let i = 0; i < 12; i++) {
-      const idx = startBin + Math.floor((i / 12) * Math.min(28, this.dataArray.length - startBin - 1));
+      const idx = startBin + Math.floor((i / 12) * Math.min(42, this.dataArray.length - startBin - 1));
       const v = this.dataArray[idx] / 255;
       bars.push(Math.max(0.08, v));
     }
@@ -183,43 +204,65 @@ export class VoiceAudioEngine {
     source.start(startAt);
   }
 
-  public async playWavBase64(base64: string, onEnd?: () => void): Promise<void> {
+  public async playWavBase64(base64: string, onEnd?: () => void): Promise<boolean> {
     this.stopSpeechPlayback();
     const myReqId = this.playbackReqId;
-    const ctx = this.ensurePlaybackContext();
-    if (!this.analyser) return;
+    try {
+      const ctx = this.ensurePlaybackContext();
+      if (!this.analyser) return false;
 
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-
-    const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
-    if (ctx.state === "suspended") {
-      await ctx.resume().catch(() => {});
-    }
-    // Abort if another request superseded or stopped playback while decoding
-    if (myReqId !== this.playbackReqId) return;
-
-    const source = ctx.createBufferSource();
-    source.buffer = decoded;
-    source.connect(this.analyser);
-
-    this.activeSources.add(source);
-    const startAt = ctx.currentTime + 0.05;
-    this.nextStartTime = startAt + decoded.duration;
-
-    source.onended = () => {
-      this.activeSources.delete(source);
-      if (myReqId !== this.playbackReqId) return;
-      if (onEnd) onEnd();
-      if (this.activeSources.size === 0 && !this.browserSpeaking && this.onEndedCallback) {
-        this.onEndedCallback();
+      if (ctx.state === "suspended") {
+        await Promise.race([
+          ctx.resume().catch(() => {}),
+          new Promise((resolve) => window.setTimeout(resolve, 450)),
+        ]);
       }
-    };
+      if (myReqId !== this.playbackReqId) return false;
+      // If browser still blocks Web Audio after resume attempt, signal caller to use fallback voice
+      if (ctx.state !== "running") return false;
 
-    source.start(startAt);
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+
+      const decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
+      if (myReqId !== this.playbackReqId) return false;
+
+      const source = ctx.createBufferSource();
+      source.buffer = decoded;
+      source.connect(this.analyser);
+
+      let completed = false;
+      const finish = () => {
+        if (completed) return;
+        completed = true;
+        if (this.wavSafetyTimer !== null) {
+          window.clearTimeout(this.wavSafetyTimer);
+          this.wavSafetyTimer = null;
+        }
+        this.activeSources.delete(source);
+        if (myReqId !== this.playbackReqId) return;
+        if (onEnd) onEnd();
+        if (this.activeSources.size === 0 && !this.browserSpeaking && this.onEndedCallback) {
+          this.onEndedCallback();
+        }
+      };
+
+      this.activeSources.add(source);
+      const startAt = ctx.currentTime + 0.04;
+      this.nextStartTime = startAt + decoded.duration;
+
+      source.onended = finish;
+      source.start(startAt);
+
+      // Guaranteed completion even if a mobile browser drops AudioBufferSourceNode.onended
+      this.wavSafetyTimer = window.setTimeout(finish, Math.ceil((decoded.duration + 1.2) * 1000));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   public speakWithBrowserFallback(
@@ -393,9 +436,21 @@ export class VoiceAudioEngine {
       let idx = 0;
       let finished = false;
 
+      const clearTimers = () => {
+        if (this.browserKeepAliveTimer !== null) {
+          window.clearInterval(this.browserKeepAliveTimer);
+          this.browserKeepAliveTimer = null;
+        }
+        if (this.browserSentenceSafetyTimer !== null) {
+          window.clearTimeout(this.browserSentenceSafetyTimer);
+          this.browserSentenceSafetyTimer = null;
+        }
+      };
+
       const finishAll = () => {
         if (finished || myReqId !== this.playbackReqId) return;
         finished = true;
+        clearTimers();
         this.browserSpeaking = false;
         this.browserWordPulse = 0;
         if (onEnd) onEnd();
@@ -404,8 +459,27 @@ export class VoiceAudioEngine {
         }
       };
 
+      // Chrome/Android anti-freeze keep-alive for utterances longer than ~15s
+      this.browserKeepAliveTimer = window.setInterval(() => {
+        if (myReqId !== this.playbackReqId || finished) {
+          clearTimers();
+          return;
+        }
+        try {
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+        } catch {
+          // Ignore resume failure
+        }
+      }, 3500);
+
       const speakNextSentence = () => {
-        if (myReqId !== this.playbackReqId) return;
+        if (myReqId !== this.playbackReqId || finished) return;
+        if (this.browserSentenceSafetyTimer !== null) {
+          window.clearTimeout(this.browserSentenceSafetyTimer);
+          this.browserSentenceSafetyTimer = null;
+        }
         if (idx >= sentences.length) {
           finishAll();
           return;
@@ -413,6 +487,8 @@ export class VoiceAudioEngine {
 
         const sentence = sentences[idx++];
         const utterance = new SpeechSynthesisUtterance(sentence);
+        let sentenceDone = false;
+
         if (chosenVoice) {
           utterance.voice = chosenVoice;
         }
@@ -428,17 +504,13 @@ export class VoiceAudioEngine {
         }
         utterance.volume = this.muted ? 0 : 1;
 
-        utterance.onstart = () => {
-          if (myReqId !== this.playbackReqId) return;
-          this.browserSpeaking = true;
-          this.browserWordPulse = 0.85;
-        };
-        utterance.onboundary = () => {
-          if (myReqId !== this.playbackReqId) return;
-          this.browserWordPulse = 1;
-        };
-        utterance.onend = () => {
-          if (myReqId !== this.playbackReqId) return;
+        const advance = () => {
+          if (sentenceDone || myReqId !== this.playbackReqId || finished) return;
+          sentenceDone = true;
+          if (this.browserSentenceSafetyTimer !== null) {
+            window.clearTimeout(this.browserSentenceSafetyTimer);
+            this.browserSentenceSafetyTimer = null;
+          }
           if (idx >= sentences.length) {
             finishAll();
             return;
@@ -450,12 +522,42 @@ export class VoiceAudioEngine {
             speakNextSentence();
           }, 90);
         };
-        utterance.onerror = () => {
+
+        utterance.onstart = () => {
           if (myReqId !== this.playbackReqId) return;
-          finishAll();
+          this.browserSpeaking = true;
+          this.browserWordPulse = 0.85;
+        };
+        utterance.onboundary = () => {
+          if (myReqId !== this.playbackReqId) return;
+          this.browserSpeaking = true;
+          this.browserWordPulse = 1;
+        };
+        utterance.onend = advance;
+        utterance.onerror = (ev) => {
+          if (myReqId !== this.playbackReqId) return;
+          const errName = (ev as unknown as { error?: string })?.error;
+          if (errName === "canceled" || errName === "interrupted") {
+            finishAll();
+            return;
+          }
+          // Skip transient Android sentence hiccup instead of cutting off the whole reply
+          advance();
         };
 
-        window.speechSynthesis.speak(utterance);
+        // Mark speaking immediately so lip-sync runs even on browsers that skip onstart
+        this.browserSpeaking = true;
+        this.browserWordPulse = 0.72;
+        try {
+          window.speechSynthesis.speak(utterance);
+        } catch {
+          advance();
+          return;
+        }
+
+        // Safety timer in case mobile Chrome drops onend silently
+        const maxMs = Math.max(4500, sentence.length * 140 + 2500);
+        this.browserSentenceSafetyTimer = window.setTimeout(advance, maxMs);
       };
 
       speakNextSentence();
@@ -493,6 +595,18 @@ export class VoiceAudioEngine {
     if (this.browserSpeakTimer !== null) {
       window.clearTimeout(this.browserSpeakTimer);
       this.browserSpeakTimer = null;
+    }
+    if (this.browserKeepAliveTimer !== null) {
+      window.clearInterval(this.browserKeepAliveTimer);
+      this.browserKeepAliveTimer = null;
+    }
+    if (this.browserSentenceSafetyTimer !== null) {
+      window.clearTimeout(this.browserSentenceSafetyTimer);
+      this.browserSentenceSafetyTimer = null;
+    }
+    if (this.wavSafetyTimer !== null) {
+      window.clearTimeout(this.wavSafetyTimer);
+      this.wavSafetyTimer = null;
     }
     for (const source of this.activeSources) {
       try {

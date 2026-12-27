@@ -224,18 +224,36 @@ export default function App() {
   const speakText = useCallback(async (text: string, activePersona: PersonaId) => {
     const reqId = ++speechReqIdRef.current;
     audioEngineRef.current?.stopSpeechPlayback();
-    setVoiceState("speaking");
+    // Stay in "thinking" until audio genuinely starts playing so lips never look frozen while waiting on network
+    setVoiceState("thinking");
     const finishSpeaking = () => {
       if (reqId !== speechReqIdRef.current) return;
-      if (!liveActiveRef.current) {
-        setVoiceState("idle");
+      setVoiceState(liveActiveRef.current ? "listening" : "idle");
+    };
+
+    const startBrowserFallback = () => {
+      if (reqId !== speechReqIdRef.current) return;
+      setVoiceState("speaking");
+      const started = audioEngineRef.current?.speakWithBrowserFallback(
+        text,
+        activePersona,
+        finishSpeaking
+      );
+      if (!started) {
+        finishSpeaking();
       }
     };
 
     const cacheKey = `${activePersona}:${text.trim()}`;
     const cachedAudio = clientTtsCacheRef.current.get(cacheKey);
     if (cachedAudio) {
-      await audioEngineRef.current?.playWavBase64(cachedAudio, finishSpeaking);
+      const ok = await audioEngineRef.current?.playWavBase64(cachedAudio, finishSpeaking);
+      if (reqId !== speechReqIdRef.current) return;
+      if (ok) {
+        setVoiceState("speaking");
+        return;
+      }
+      startBrowserFallback();
       return;
     }
 
@@ -264,30 +282,19 @@ export default function App() {
             if (oldest) clientTtsCacheRef.current.delete(oldest);
           }
           clientTtsCacheRef.current.set(cacheKey, data.audioBase64);
-          await audioEngineRef.current?.playWavBase64(data.audioBase64, finishSpeaking);
-          return;
+          const ok = await audioEngineRef.current?.playWavBase64(data.audioBase64, finishSpeaking);
+          if (reqId !== speechReqIdRef.current) return;
+          if (ok) {
+            setVoiceState("speaking");
+            return;
+          }
         }
       }
       // Seamless local Spanish voice fallback (keeps lip-sync & waveform alive with zero errors)
-      const started = audioEngineRef.current?.speakWithBrowserFallback(
-        text,
-        activePersona,
-        finishSpeaking
-      );
-      if (!started) {
-        finishSpeaking();
-      }
+      startBrowserFallback();
     } catch {
       window.clearTimeout(timeoutId);
-      if (reqId !== speechReqIdRef.current) return;
-      const started = audioEngineRef.current?.speakWithBrowserFallback(
-        text,
-        activePersona,
-        finishSpeaking
-      );
-      if (!started) {
-        finishSpeaking();
-      }
+      startBrowserFallback();
     }
   }, []);
 
@@ -296,6 +303,7 @@ export default function App() {
     async (question: string, via: "voice" | "text" | "topic") => {
       const cleaned = question.trim();
       if (!cleaned) return;
+      audioEngineRef.current?.unlock();
       setErrorMsg(null);
 
       // If Gemini Live is open, send straight into the live voice session
@@ -413,6 +421,7 @@ export default function App() {
 
   // Play curated welcome greeting with live TTS voice (including local time-of-day & holiday)
   const handlePlayWelcome = useCallback(async () => {
+    audioEngineRef.current?.unlock();
     setErrorMsg(null);
     if (liveActiveRef.current) return;
     const activePersona = personaRef.current;
@@ -599,6 +608,7 @@ export default function App() {
       return;
     }
 
+    audioEngineRef.current?.unlock();
     audioEngineRef.current?.stopSpeechPlayback();
     setVoiceState("connecting");
 
@@ -765,6 +775,7 @@ export default function App() {
       }
     }
 
+    audioEngineRef.current?.unlock();
     audioEngineRef.current?.stopSpeechPlayback();
 
     try {
