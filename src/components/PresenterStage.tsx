@@ -124,7 +124,7 @@ function DualPresenterStage({
               aria-pressed={active}
               aria-label={`Elegir a ${item.name}, ${item.roleLabel}`}
               className={`group relative flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06B6D4] ${
-                compact ? "min-h-[185px]" : "min-h-[260px] lg:min-h-[300px]"
+                compact ? "min-h-[215px]" : "min-h-[260px] lg:min-h-[300px]"
               } ${
                 active
                   ? "border-[#06B6D4] bg-[#0B172A] shadow-[0_0_22px_rgba(6,182,212,0.22)]"

@@ -72,118 +72,92 @@ export function SpatialKeychain({
 
   return (
     <>
-      <div
-        className={`relative overflow-hidden border-t border-[#1E3A5F]/70 bg-[#040914] ${
-          compact ? "px-3 py-2" : "px-4 py-2.5"
-        }`}
-      >
-        {/* Deep-space nebula glow (cyan core + subtle crimson SOS accent) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_24%_50%,rgba(6,182,212,0.22),transparent_60%),radial-gradient(ellipse_at_82%_20%,rgba(225,29,72,0.13),transparent_52%),linear-gradient(180deg,rgba(8,18,34,0.88)_0%,rgba(3,7,15,0.98)_100%)]"
-        />
-
-        {/* Twinkling pinpoint starlight field */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          {STARS.map((star, idx) => (
-            <span
-              key={idx}
-              className={`spatial-twinkle absolute rounded-full ${star.size} ${star.color}`}
-              style={{
-                top: star.top,
-                left: star.left,
-                animationDelay: star.delay,
-                animationDuration: isSpeaking ? "1.3s" : "2.8s",
-              }}
-            />
-          ))}
-        </div>
-
-        {/* Dynamic speech-reactive aura sweep */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-[22%] h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#06B6D4]/30 blur-2xl transition-opacity duration-150"
-          style={{
-            opacity: auraOpacity,
-            transform: `translate(-50%, -50%) scale(${isSpeaking ? 1.12 + ampLevel * 0.35 : 0.92})`,
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute top-1/2 left-[26%] h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#E11D48]/25 blur-2xl transition-opacity duration-200 ${
-            isSpeaking ? "opacity-80" : "opacity-30"
-          }`}
-        />
-
-        <div className="relative z-10 flex items-center justify-between gap-3">
-          {/* Enlarged Floating Orbital Keychain Button (tap to open full HD modal) */}
+      {compact ? (
+        /* Mobile zero-height mode: floats cleanly in the center seam above the presenter name bars,
+           keeping 100% of both faces, chest logos, captions, and voice buttons unobstructed. */
+        <div className="pointer-events-none absolute bottom-[48px] left-1/2 z-20 -translate-x-1/2">
           <button
             type="button"
             onClick={openModal}
             aria-label="Ampliar llavero QR Vortex ID en alta resolución"
-            className={`group relative flex shrink-0 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] ${
-              compact ? "h-[116px] w-[108px]" : "h-[144px] w-[132px]"
-            }`}
+            className="group pointer-events-auto relative flex h-[100px] w-[96px] cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8]"
           >
-            {/* Outer tilted holographic orbital ring */}
+            {/* Dynamic speech-reactive nebula glow */}
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute rounded-full border border-dashed ${
-                isSpeaking
-                  ? "spatial-orbit-primary-fast border-[#67E8F9]/90 shadow-[0_0_16px_rgba(56,189,248,0.65)]"
-                  : "spatial-orbit-primary border-[#38BDF8]/55 shadow-[0_0_10px_rgba(6,182,212,0.3)]"
-              } ${compact ? "h-[98px] w-[98px]" : "h-[124px] w-[124px]"}`}
+              className="pointer-events-none absolute h-20 w-20 rounded-full bg-[#06B6D4]/35 blur-xl transition-opacity duration-150"
+              style={{
+                opacity: auraOpacity,
+                transform: `scale(${isSpeaking ? 1.15 + ampLevel * 0.35 : 0.88})`,
+              }}
+            />
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute h-14 w-14 rounded-full bg-[#E11D48]/28 blur-lg transition-opacity duration-200 ${
+                isSpeaking ? "opacity-85" : "opacity-25"
+              }`}
             />
 
-            {/* Secondary counter-rotating spatial gyroscope ring */}
+            {/* Orbiting holographic rings */}
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute rounded-full border ${
+              className={`pointer-events-none absolute h-[86px] w-[86px] rounded-full border border-dashed ${
+                isSpeaking
+                  ? "spatial-orbit-primary-fast border-[#67E8F9]/95 shadow-[0_0_14px_rgba(56,189,248,0.7)]"
+                  : "spatial-orbit-primary border-[#38BDF8]/60 shadow-[0_0_8px_rgba(6,182,212,0.35)]"
+              }`}
+            />
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute h-[94px] w-[94px] rounded-full border ${
                 isSpeaking
                   ? "spatial-orbit-secondary-fast border-[#FDA4AF]/75"
-                  : "spatial-orbit-secondary border-[#38BDF8]/30"
-              } ${compact ? "h-[108px] w-[108px]" : "h-[136px] w-[136px]"}`}
+                  : "spatial-orbit-secondary border-[#38BDF8]/32"
+              }`}
             />
 
-            {/* Vertical fine energy meridian ring */}
+            {/* Subtle twinkling sparks */}
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute rounded-full border border-[#0EA5E9]/25 ${
-                isSpeaking ? "spatial-orbit-vertical opacity-90" : "spatial-orbit-vertical opacity-45"
-              } ${compact ? "h-[96px] w-[96px]" : "h-[122px] w-[122px]"}`}
+              className="spatial-twinkle pointer-events-none absolute top-2 left-2 h-1.5 w-1.5 rounded-full bg-[#7DD3FC]"
+              style={{ animationDuration: isSpeaking ? "1.1s" : "2.6s" }}
+            />
+            <span
+              aria-hidden="true"
+              className="spatial-twinkle pointer-events-none absolute right-2 bottom-4 h-1 w-1 rounded-full bg-white"
+              style={{ animationDelay: "0.9s", animationDuration: isSpeaking ? "1.2s" : "2.9s" }}
+            />
+            <span
+              aria-hidden="true"
+              className="spatial-twinkle pointer-events-none absolute top-5 right-1.5 h-1 w-1 rounded-full bg-[#FDA4AF]"
+              style={{ animationDelay: "1.4s", animationDuration: isSpeaking ? "1s" : "3.1s" }}
             />
 
-            {/* Floating 3D Keychain Body */}
+            {/* Floating 3D Double-Sided Keychain */}
             <div
               className={`spatial-perspective transition-transform duration-150 ${
                 isSpeaking ? "spatial-float-speaking" : "spatial-float"
               }`}
-              style={{
-                scale: String(activeScale),
-              }}
+              style={{ scale: String(activeScale) }}
             >
               <div
-                className={`spatial-card-3d relative ${
-                  compact ? "h-[104px] w-[68px]" : "h-[132px] w-[86px]"
-                }`}
+                className="spatial-card-3d relative h-[84px] w-[55px]"
                 style={{
                   transform: showBack ? "rotateY(180deg)" : "rotateY(0deg)",
                 }}
               >
-                {/* FRONT FACE: Crisp QR SOS Keychain */}
                 <div
-                  className={`spatial-face absolute inset-0 overflow-hidden rounded-[11px] border bg-[#050A14] ${
+                  className={`spatial-face absolute inset-0 overflow-hidden rounded-[9px] border bg-[#050A14] ${
                     isSpeaking
-                      ? "border-[#67E8F9] shadow-[0_0_24px_rgba(56,189,248,0.68),0_0_8px_rgba(244,63,94,0.38)]"
-                      : "border-[#38BDF8]/75 shadow-[0_10px_24px_rgba(0,0,0,0.65),0_0_16px_rgba(6,182,212,0.38)]"
+                      ? "border-[#67E8F9] shadow-[0_0_20px_rgba(56,189,248,0.72),0_0_8px_rgba(244,63,94,0.4)]"
+                      : "border-[#38BDF8]/80 shadow-[0_8px_20px_rgba(0,0,0,0.78),0_0_14px_rgba(6,182,212,0.42)]"
                   }`}
                 >
                   <img
                     src={ASSETS.vortexKeychainFront}
                     alt="Llavero QR Vortex ID frente"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                    className="h-full w-full object-cover"
                   />
-                  {/* Diagonal holographic specular light sweep */}
                   <span
                     aria-hidden="true"
                     className={`pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent ${
@@ -192,18 +166,17 @@ export function SpatialKeychain({
                   />
                 </div>
 
-                {/* BACK FACE: Vortex ID Shield & 4 SOS Icons */}
                 <div
-                  className={`spatial-face spatial-face-back absolute inset-0 overflow-hidden rounded-[11px] border bg-[#050A14] ${
+                  className={`spatial-face spatial-face-back absolute inset-0 overflow-hidden rounded-[9px] border bg-[#050A14] ${
                     isSpeaking
-                      ? "border-[#67E8F9] shadow-[0_0_24px_rgba(56,189,248,0.68),0_0_8px_rgba(244,63,94,0.38)]"
-                      : "border-[#38BDF8]/75 shadow-[0_10px_24px_rgba(0,0,0,0.65),0_0_16px_rgba(6,182,212,0.38)]"
+                      ? "border-[#67E8F9] shadow-[0_0_20px_rgba(56,189,248,0.72),0_0_8px_rgba(244,63,94,0.4)]"
+                      : "border-[#38BDF8]/80 shadow-[0_8px_20px_rgba(0,0,0,0.78),0_0_14px_rgba(6,182,212,0.42)]"
                   }`}
                 >
                   <img
                     src={ASSETS.vortexKeychainBack}
                     alt="Llavero QR Vortex ID dorso"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                    className="h-full w-full object-cover"
                   />
                   <span
                     aria-hidden="true"
@@ -215,50 +188,195 @@ export function SpatialKeychain({
               </div>
             </div>
 
-            {/* Subtle soft reflection floor directly beneath floating keychain */}
+            {/* Crisp tiny tap-to-zoom indicator icon */}
             <span
               aria-hidden="true"
-              className="spatial-aura pointer-events-none absolute bottom-1 h-2 w-12 rounded-full bg-[#38BDF8]/45 blur-md"
-            />
+              className="pointer-events-none absolute right-2.5 bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[#38BDF8]/75 bg-[#060B14]/92 text-[#7DD3FC] shadow-md"
+            >
+              <Maximize2 className="h-2.5 w-2.5" />
+            </span>
           </button>
+        </div>
+      ) : (
+        <div className="relative overflow-hidden border-t border-[#1E3A5F]/70 bg-[#040914] px-4 py-2.5">
+          {/* Deep-space nebula glow (cyan core + subtle crimson SOS accent) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_24%_50%,rgba(6,182,212,0.22),transparent_60%),radial-gradient(ellipse_at_82%_20%,rgba(225,29,72,0.13),transparent_52%),linear-gradient(180deg,rgba(8,18,34,0.88)_0%,rgba(3,7,15,0.98)_100%)]"
+          />
 
-          {/* Clean concise info & tactile actions */}
-          <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
-            <div>
-              <p className="font-display text-sm leading-tight font-semibold tracking-tight text-white">
-                Llavero QR <span className="text-[#38BDF8]">Vortex ID</span>
-              </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-[#CBD5E1]">
-                {isSpeaking
-                  ? `${speakerName} te está mostrando tu escudo físico en vivo`
-                  : showBack
-                    ? "Dorso metálico · Salud, ubicación, contacto y asistencia"
-                    : "Frente con QR SOS · Un escaneo puede salvar una vida"}
-              </p>
-            </div>
+          {/* Twinkling pinpoint starlight field */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            {STARS.map((star, idx) => (
+              <span
+                key={idx}
+                className={`spatial-twinkle absolute rounded-full ${star.size} ${star.color}`}
+                style={{
+                  top: star.top,
+                  left: star.left,
+                  animationDelay: star.delay,
+                  animationDuration: isSpeaking ? "1.3s" : "2.8s",
+                }}
+              />
+            ))}
+          </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <button
-                type="button"
-                onClick={() => setShowBack((prev) => !prev)}
-                className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-md border border-[#1E3A5F] bg-[#0B172A]/90 px-2.5 text-[11px] font-medium whitespace-nowrap text-[#BAE6FD] transition-colors hover:border-[#38BDF8] hover:text-white"
+          {/* Dynamic speech-reactive aura sweep */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-[22%] h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#06B6D4]/30 blur-2xl transition-opacity duration-150"
+            style={{
+              opacity: auraOpacity,
+              transform: `translate(-50%, -50%) scale(${isSpeaking ? 1.12 + ampLevel * 0.35 : 0.92})`,
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute top-1/2 left-[26%] h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#E11D48]/25 blur-2xl transition-opacity duration-200 ${
+              isSpeaking ? "opacity-80" : "opacity-30"
+            }`}
+          />
+
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            {/* Enlarged Floating Orbital Keychain Button (tap to open full HD modal) */}
+            <button
+              type="button"
+              onClick={openModal}
+              aria-label="Ampliar llavero QR Vortex ID en alta resolución"
+              className="group relative flex h-[144px] w-[132px] shrink-0 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8]"
+            >
+              {/* Outer tilted holographic orbital ring */}
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute h-[124px] w-[124px] rounded-full border border-dashed ${
+                  isSpeaking
+                    ? "spatial-orbit-primary-fast border-[#67E8F9]/90 shadow-[0_0_16px_rgba(56,189,248,0.65)]"
+                    : "spatial-orbit-primary border-[#38BDF8]/55 shadow-[0_0_10px_rgba(6,182,212,0.3)]"
+                }`}
+              />
+
+              {/* Secondary counter-rotating spatial gyroscope ring */}
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute h-[136px] w-[136px] rounded-full border ${
+                  isSpeaking
+                    ? "spatial-orbit-secondary-fast border-[#FDA4AF]/75"
+                    : "spatial-orbit-secondary border-[#38BDF8]/30"
+                }`}
+              />
+
+              {/* Vertical fine energy meridian ring */}
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute h-[122px] w-[122px] rounded-full border border-[#0EA5E9]/25 ${
+                  isSpeaking ? "spatial-orbit-vertical opacity-90" : "spatial-orbit-vertical opacity-45"
+                }`}
+              />
+
+              {/* Floating 3D Keychain Body */}
+              <div
+                className={`spatial-perspective transition-transform duration-150 ${
+                  isSpeaking ? "spatial-float-speaking" : "spatial-float"
+                }`}
+                style={{
+                  scale: String(activeScale),
+                }}
               >
-                <RotateCw className="h-3 w-3" />
-                <span>{showBack ? "Ver QR" : "Ver dorso"}</span>
-              </button>
+                <div
+                  className="spatial-card-3d relative h-[132px] w-[86px]"
+                  style={{
+                    transform: showBack ? "rotateY(180deg)" : "rotateY(0deg)",
+                  }}
+                >
+                  {/* FRONT FACE: Crisp QR SOS Keychain */}
+                  <div
+                    className={`spatial-face absolute inset-0 overflow-hidden rounded-[11px] border bg-[#050A14] ${
+                      isSpeaking
+                        ? "border-[#67E8F9] shadow-[0_0_24px_rgba(56,189,248,0.68),0_0_8px_rgba(244,63,94,0.38)]"
+                        : "border-[#38BDF8]/75 shadow-[0_10px_24px_rgba(0,0,0,0.65),0_0_16px_rgba(6,182,212,0.38)]"
+                    }`}
+                  >
+                    <img
+                      src={ASSETS.vortexKeychainFront}
+                      alt="Llavero QR Vortex ID frente"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent ${
+                        isSpeaking ? "spatial-holo-sweep-fast" : "spatial-holo-sweep"
+                      }`}
+                    />
+                  </div>
 
-              <button
-                type="button"
-                onClick={openModal}
-                className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-md border border-[#38BDF8]/55 bg-[#0891B2]/25 px-2.5 text-[11px] font-semibold whitespace-nowrap text-[#E0F2FE] transition-colors hover:bg-[#0891B2] hover:text-white"
-              >
-                <Maximize2 className="h-3 w-3" />
-                <span>Ampliar HD</span>
-              </button>
+                  {/* BACK FACE: Vortex ID Shield & 4 SOS Icons */}
+                  <div
+                    className={`spatial-face spatial-face-back absolute inset-0 overflow-hidden rounded-[11px] border bg-[#050A14] ${
+                      isSpeaking
+                        ? "border-[#67E8F9] shadow-[0_0_24px_rgba(56,189,248,0.68),0_0_8px_rgba(244,63,94,0.38)]"
+                        : "border-[#38BDF8]/75 shadow-[0_10px_24px_rgba(0,0,0,0.65),0_0_16px_rgba(6,182,212,0.38)]"
+                    }`}
+                  >
+                    <img
+                      src={ASSETS.vortexKeychainBack}
+                      alt="Llavero QR Vortex ID dorso"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent ${
+                        isSpeaking ? "spatial-holo-sweep-fast" : "spatial-holo-sweep"
+                      }`}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Subtle soft reflection floor directly beneath floating keychain */}
+              <span
+                aria-hidden="true"
+                className="spatial-aura pointer-events-none absolute bottom-1 h-2 w-12 rounded-full bg-[#38BDF8]/45 blur-md"
+              />
+            </button>
+
+            {/* Clean concise info & tactile actions */}
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+              <div>
+                <p className="font-display text-sm leading-tight font-semibold tracking-tight text-white">
+                  Llavero QR <span className="text-[#38BDF8]">Vortex ID</span>
+                </p>
+                <p className="mt-0.5 text-[11px] leading-snug text-[#CBD5E1]">
+                  {isSpeaking
+                    ? `${speakerName} te está mostrando tu escudo físico en vivo`
+                    : showBack
+                      ? "Dorso metálico · Salud, ubicación, contacto y asistencia"
+                      : "Frente con QR SOS · Un escaneo puede salvar una vida"}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => setShowBack((prev) => !prev)}
+                  className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-md border border-[#1E3A5F] bg-[#0B172A]/90 px-2.5 text-[11px] font-medium whitespace-nowrap text-[#BAE6FD] transition-colors hover:border-[#38BDF8] hover:text-white"
+                >
+                  <RotateCw className="h-3 w-3" />
+                  <span>{showBack ? "Ver QR" : "Ver dorso"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={openModal}
+                  className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-md border border-[#38BDF8]/55 bg-[#0891B2]/25 px-2.5 text-[11px] font-semibold whitespace-nowrap text-[#E0F2FE] transition-colors hover:bg-[#0891B2] hover:text-white"
+                >
+                  <Maximize2 className="h-3 w-3" />
+                  <span>Ampliar HD</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Full-HD Double-Sided Spatial Lightbox Modal */}
       {modalOpen && (
