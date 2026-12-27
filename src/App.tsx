@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PresenterStage } from "./components/PresenterStage";
 import { OfflineIndicator } from "./components/OfflineIndicator";
+import { WelcomeChooser } from "./components/WelcomeChooser";
 import {
   PRESENTERS,
   type ChatMessage,
@@ -38,6 +39,13 @@ export default function App() {
   const [isEmbed] = useState<boolean>(() =>
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("embed") === "1"
+  );
+  const [showWelcomeChooser, setShowWelcomeChooser] = useState<boolean>(
+    () =>
+      !(
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("embed") === "1"
+      )
   );
   const detectMobileDevice = () => {
     if (typeof window === "undefined") return false;
@@ -221,15 +229,17 @@ export default function App() {
   }, []);
 
   // Synthesize & play a Spanish response via /api/tts, seamlessly falling back to browser voice if quota is reached
-  const speakText = useCallback(async (text: string, activePersona: PersonaId) => {
-    const reqId = ++speechReqIdRef.current;
-    audioEngineRef.current?.stopSpeechPlayback();
-    // Stay in "thinking" until audio genuinely starts playing so lips never look frozen while waiting on network
-    setVoiceState("thinking");
-    const finishSpeaking = () => {
-      if (reqId !== speechReqIdRef.current) return;
-      setVoiceState(liveActiveRef.current ? "listening" : "idle");
-    };
+  const speakText = useCallback(
+    async (text: string, activePersona: PersonaId, onFinished?: () => void) => {
+      const reqId = ++speechReqIdRef.current;
+      audioEngineRef.current?.stopSpeechPlayback();
+      // Stay in "thinking" until audio genuinely starts playing so lips never look frozen while waiting on network
+      setVoiceState("thinking");
+      const finishSpeaking = () => {
+        if (reqId !== speechReqIdRef.current) return;
+        setVoiceState(liveActiveRef.current ? "listening" : "idle");
+        if (onFinished) onFinished();
+      };
 
     const startBrowserFallback = () => {
       if (reqId !== speechReqIdRef.current) return;
@@ -258,7 +268,7 @@ export default function App() {
     }
 
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 4500);
+    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
     try {
       const res = await fetch("/api/tts", {
         method: "POST",
@@ -370,7 +380,7 @@ export default function App() {
         );
       if (isRepeatRequest && messagesRef.current.some((m) => m.role === "assistant")) {
         const topicMatchGroups = [
-          /(viaj|clima|meteo|alerta|comisar|hospital|gps|farmacia)/,
+          /(tormenta|viento|lluvia|pronostico|clima|meteo|alerta|punta alta|viaj|comisar|hospital|gps|farmacia)/,
           /(gratis|gratuit|precio|costo|cuota|membresi|3000|3\.000|mercado pago)/,
           /(identidad|foto|dni|robo|extravio)/,
           /(validez|verificad|sangre|sanguineo|donante|incucai)/,
@@ -585,24 +595,27 @@ export default function App() {
         setLiveInputDraft("");
 
         if (captured) {
-          handleAskQuestion(captured, "voice").finally(() => {
-            if (continuousMode && browserLiveActiveRef.current) {
-              // Resume listening promptly once the presenter finishes speaking
-              const waitToListen = () => {
-                if (!browserLiveActiveRef.current) return;
-                if (audioEngineRef.current?.hasActiveAudio()) {
-                  browserRestartTimerRef.current = window.setTimeout(waitToListen, 140);
-                  return;
-                }
-                browserRestartTimerRef.current = window.setTimeout(() => {
-                  if (browserLiveActiveRef.current) {
-                    startBrowserRecognition(true);
+          // Give mobile Chrome a brief beat to release mic audio-focus so Vega's reply plays at full speaker volume
+          window.setTimeout(() => {
+            handleAskQuestion(captured, "voice").finally(() => {
+              if (continuousMode && browserLiveActiveRef.current) {
+                // Resume listening promptly once the presenter finishes speaking
+                const waitToListen = () => {
+                  if (!browserLiveActiveRef.current) return;
+                  if (audioEngineRef.current?.hasActiveAudio()) {
+                    browserRestartTimerRef.current = window.setTimeout(waitToListen, 140);
+                    return;
                   }
-                }, 160);
-              };
-              browserRestartTimerRef.current = window.setTimeout(waitToListen, 180);
-            }
-          });
+                  browserRestartTimerRef.current = window.setTimeout(() => {
+                    if (browserLiveActiveRef.current) {
+                      startBrowserRecognition(true);
+                    }
+                  }, 160);
+                };
+                browserRestartTimerRef.current = window.setTimeout(waitToListen, 180);
+              }
+            });
+          }, 120);
           return;
         }
 
@@ -808,6 +821,62 @@ export default function App() {
     }
   }, [closeLiveSession, flushLiveTurn, startBrowserRecognition, stopMicCapture]);
 
+  // One-tap Welcome Chooser entry: unlocks audio & mic permission inside the tap,
+  // plays the chosen presenter's greeting, and automatically enters continuous hands-free listening
+  const handleChooseAssistant = useCallback(
+    async (chosenId: PersonaId) => {
+      setShowWelcomeChooser(false);
+      setErrorMsg(null);
+      audioEngineRef.current?.unlock();
+
+      personaRef.current = chosenId;
+      setPersona(chosenId);
+
+      // Prime microphone permission right inside the user tap gesture so automatic
+      // hands-free listening opens smoothly without extra clicks right after the greeting
+      let micAllowed = true;
+      if (
+        typeof navigator !== "undefined" &&
+        navigator.mediaDevices &&
+        typeof navigator.mediaDevices.getUserMedia === "function"
+      ) {
+        try {
+          const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          tempStream.getTracks().forEach((t) => t.stop());
+        } catch {
+          micAllowed = false;
+        }
+      }
+
+      if (micAllowed) {
+        browserLiveActiveRef.current = true;
+        liveActiveRef.current = true;
+        setLiveActive(true);
+      }
+
+      const contextual = buildContextualGreeting(chosenId);
+      const assistantMsg: ChatMessage = {
+        id: makeId(),
+        role: "assistant",
+        persona: chosenId,
+        text: contextual.fullText,
+        via: "voice",
+        timestamp: nowLabel(),
+      };
+      setMessages((prev) => [...prev, assistantMsg]);
+
+      await speakText(contextual.fullText, chosenId, () => {
+        if (!micAllowed || !browserLiveActiveRef.current) return;
+        browserRestartTimerRef.current = window.setTimeout(() => {
+          if (browserLiveActiveRef.current && !audioEngineRef.current?.hasActiveAudio()) {
+            startBrowserRecognition(true);
+          }
+        }, 180);
+      });
+    },
+    [speakText, startBrowserRecognition]
+  );
+
   // Push-to-Talk microphone dictation (uses Gemini transcribe when available, browser SpeechRecognition on Netlify)
   const handleRecordPushToTalk = useCallback(async () => {
     setErrorMsg(null);
@@ -930,6 +999,12 @@ export default function App() {
           audioEngineRef={audioEngineRef}
         />
         <OfflineIndicator />
+        {showWelcomeChooser && (
+          <WelcomeChooser
+            onChooseAssistant={handleChooseAssistant}
+            onDismissTextOnly={() => setShowWelcomeChooser(false)}
+          />
+        )}
       </div>
     );
   }
@@ -1039,6 +1114,12 @@ export default function App() {
         </div>
       </footer>
       <OfflineIndicator />
+      {showWelcomeChooser && (
+        <WelcomeChooser
+          onChooseAssistant={handleChooseAssistant}
+          onDismissTextOnly={() => setShowWelcomeChooser(false)}
+        />
+      )}
     </div>
   );
 }

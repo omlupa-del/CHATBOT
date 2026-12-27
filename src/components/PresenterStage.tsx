@@ -337,6 +337,31 @@ export function PresenterStage({
               />
             </div>
 
+            {/* Warm Family Protection Banner bridging presenters and live status bar */}
+            <div
+              className={`relative h-[68px] w-full shrink-0 overflow-hidden border-t transition-colors duration-200 ${
+                isSpeaking ? "border-[#38BDF8]/70" : "border-[#1E2E47]"
+              }`}
+            >
+              <img
+                src={ASSETS.vortexFamilyBanner}
+                alt="Familia protegida con Vortex ID"
+                className="h-full w-full object-cover object-[80%_28%]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/82 to-transparent"
+              />
+              <div className="relative z-10 flex h-full max-w-[66%] flex-col justify-center px-4">
+                <p className="font-display text-xs leading-tight font-semibold tracking-tight text-white">
+                  Protegé a quienes más querés
+                </p>
+                <p className="mt-0.5 text-[10px] leading-snug text-[#BAE6FD]">
+                  Auxilio 107 / 911 gratis · Ficha SOS verificada · En cada viaje
+                </p>
+              </div>
+            </div>
+
             {/* Compact active-speaker status + real-time audio waveform strip */}
             <div className="flex items-center justify-between gap-3 border-t border-[#1E2E47] bg-[#081222] px-4 py-2 text-white">
               <p className="truncate text-[11px] text-[#CBD5E1]">
@@ -596,6 +621,31 @@ export function PresenterStage({
                   mouthOpen={mouthOpen}
                   bars={bars}
                 />
+              </div>
+
+              {/* Warm Family Protection Banner bridging presenters and live status bar */}
+              <div
+                className={`relative h-[86px] w-full shrink-0 overflow-hidden border-t transition-colors duration-200 ${
+                  isSpeaking ? "border-[#38BDF8]/70" : "border-[#1E2E47]"
+                }`}
+              >
+                <img
+                  src={ASSETS.vortexFamilyBanner}
+                  alt="Familia protegida con Vortex ID"
+                  className="h-full w-full object-cover object-[82%_26%]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#060D1A] via-[#060D1A]/84 to-transparent"
+                />
+                <div className="relative z-10 flex h-full max-w-[62%] flex-col justify-center px-4">
+                  <p className="font-display text-sm leading-tight font-semibold tracking-tight text-white">
+                    Protegé a quienes más querés
+                  </p>
+                  <p className="mt-1 text-[11px] leading-snug text-[#BAE6FD]">
+                    Auxilio 107 / 911 siempre gratuito · Ficha SOS verificada con PIN · En cada viaje
+                  </p>
+                </div>
               </div>
 
               {/* Active Presenter Status + Live Audio-Reactive Bars */}

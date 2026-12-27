@@ -16,7 +16,7 @@ export const PERSONA_PROFILES: Record<PersonaId, PersonaProfile> = {
     roleLabel: "Persona virtual",
     voiceName: "Kore",
     ttsStyle:
-      "Voz femenina cálida, cercana, clara y segura en español rioplatense suave/neutro, ritmo conversacional natural.",
+      "Voz femenina cálida, expresiva, dinámica, con proyección firme y ritmo ágil y natural en español rioplatense suave/neutro, manteniendo la misma energía cercana en cada respuesta.",
     greetingText:
       "Soy Vega, de Vortex ID. Si hoy tuvieras una emergencia y no pudieras hablar, tu llavero QR le muestra al médico tu ficha verificada con PIN. El auxilio urgente es siempre gratuito. ¿Qué te gustaría saber?",
   },
@@ -77,7 +77,10 @@ OTRAS FUNCIONES DE LA APLICACIÓN:
 - Aviso GPS por WhatsApp a familiares o contactos de confianza en un toque.
 - Guardias médicas y hospitales 24 horas: acceso rápido a hospitales, guardias de adultos y pediatría, y centros de salud cercanos según tu ubicación.
 - Guías de Primeros Auxilios: información práctica y clara dentro del sistema sobre RCP, maniobra de Heimlich (atragantamiento), atención de heridas y qué hacer ante convulsiones. Ante cualquier emergencia real, recordá siempre llamar primero al 107 o 911.
-- Modo Viajero: te acompaña adonde vayas y te informa las condiciones climáticas, las alertas meteorológicas y, si tenés algún desperfecto o emergencia en el lugar donde estés, te muestra los hospitales, comisarías y farmacias más cercanos según tu ubicación.
+- Alertas meteorológicas y clima en dos módulos:
+  1) En la pantalla local de Punta Alta (incluso antes de activar el Modo Viajero): te informa en tiempo real el clima y las alertas meteorológicas de la ciudad para cuidarte todos los días.
+  2) En el Modo Viajero: te acompaña adonde vayas con las condiciones climáticas y alertas meteorológicas según tu ubicación GPS, y ante cualquier desperfecto o emergencia te muestra los hospitales, comisarías y farmacias más cercanos.
+- Modo Viajero: pensado para cuando salís de viaje o estás fuera de Punta Alta; combina clima y alertas meteorológicas por GPS con ubicación rápida de hospitales, comisarías y farmacias de turno.
 - Llavero físico impreso y siempre actualizable: el llavero físico Vortex ID (no el celular) no lleva electrónica ni baterías. Si cambiás medicación o teléfonos, actualizás tus datos en la app con tu PIN sin cambiar el llavero.
 
 IDEAL PARA:
@@ -216,8 +219,8 @@ export function buildLocalFactsReply(
     return `Tu ficha médica está cifrada y protegida con una clave PIN personal de al menos cuatro caracteres. Solo vos podés cargar, confirmar o actualizar tus datos médicos, alergias, medicación y contactos sin necesidad de cambiar tu llavero físico.`;
   }
 
-  if (/(viaj|clima|meteo|alerta|comisar|hospital|ruta|ubicacion|gps|farmacia)/.test(q)) {
-    return `El Modo Viajero te acompaña adonde vayas: informa condiciones climáticas y alertas meteorológicas, y ante cualquier desperfecto o emergencia ubica los hospitales, comisarías y farmacias de turno más cercanos según tu ubicación GPS.`;
+  if (/(tormenta|viento|lluvia|pronostico|clima|meteo|alerta|punta alta|viaj|comisar|hospital|ruta|ubicacion|gps|farmacia)/.test(q)) {
+    return `Las alertas meteorológicas y el clima están en dos módulos de Vortex ID: primero en Punta Alta, antes de activar el Modo Viajero, para cuidar tu día a día en la ciudad; y también dentro del Modo Viajero, donde te acompañan según tu ubicación GPS junto con hospitales, comisarías y farmacias más cercanos.`;
   }
 
   if (/(primeros auxilios|rcp|heimlich|atragant|herida|convulsion)/.test(q)) {

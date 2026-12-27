@@ -81,13 +81,26 @@ export class VoiceAudioEngine {
       this.gainNode = this.playbackCtx.createGain();
       this.gainNode.gain.value = this.muted ? 0 : 1;
 
+      // Gentle broadcast leveling so every reply keeps the same crisp loudness & energy as the greeting
+      const compressor = this.playbackCtx.createDynamicsCompressor();
+      compressor.threshold.value = -20;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 3.2;
+      compressor.attack.value = 0.006;
+      compressor.release.value = 0.16;
+
+      const makeupGain = this.playbackCtx.createGain();
+      makeupGain.gain.value = 1.25;
+
       this.analyser = this.playbackCtx.createAnalyser();
       this.analyser.fftSize = 512;
       this.analyser.smoothingTimeConstant = 0.5;
       this.dataArray = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount));
 
-      // Route analyser BEFORE mute gain so mouth/lip-sync tracks speech even when muted
-      this.analyser.connect(this.gainNode);
+      // Route analyser -> compressor -> makeup -> mute gain so lip-sync and voice energy stay vibrant
+      this.analyser.connect(compressor);
+      compressor.connect(makeupGain);
+      makeupGain.connect(this.gainNode);
       this.gainNode.connect(this.playbackCtx.destination);
       this.nextStartTime = this.playbackCtx.currentTime;
     }
@@ -496,8 +509,8 @@ export class VoiceAudioEngine {
         // Distinct vocal identity for Vega (warm female) vs Atlas (deep male android).
         // If the browser only exposes female/unknown voices for Atlas, drop pitch decisively so he sounds clearly male.
         if (persona === "vega") {
-          utterance.rate = matchesRequestedGender ? 0.96 : 0.98;
-          utterance.pitch = matchesRequestedGender ? 1.07 : 1.2;
+          utterance.rate = matchesRequestedGender ? 1.0 : 1.01;
+          utterance.pitch = matchesRequestedGender ? 1.09 : 1.2;
         } else {
           utterance.rate = matchesRequestedGender ? 0.93 : 0.91;
           utterance.pitch = matchesRequestedGender ? 0.92 : 0.8;

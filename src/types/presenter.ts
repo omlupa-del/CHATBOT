@@ -32,6 +32,7 @@ export const ASSETS = {
   vortexKeychain: "/assets/aistudio/LLAVERO_VORTEX_ID_e349ee91.png",
   vortexKeychainFront: "/assets/llavero-frente.png",
   vortexKeychainBack: "/assets/llavero-dorso.png",
+  vortexFamilyBanner: "/assets/familia-vortex.jpg",
 } as const;
 
 export const PRESENTERS: Record<PersonaId, PresenterMeta> = {
@@ -71,8 +72,8 @@ export const QUICK_PROMPTS = [
     question: "¿Cómo funciona el QR en pantalla bloqueada y cómo lo coloco paso a paso como fondo en Android o iPhone?",
   },
   {
-    label: "Modo Viajero y alertas",
-    question: "¿Qué informa el Modo Viajero sobre el clima, alertas meteorológicas, hospitales, comisarías y farmacias según mi ubicación?",
+    label: "Alertas clima y Modo Viajero",
+    question: "¿Cómo funcionan el clima y las alertas meteorológicas en Punta Alta y en el Modo Viajero?",
   },
 ];
 
@@ -109,8 +110,8 @@ export const FAQ_ITEMS = [
     a: "Primero guardás tu imagen QR HD en tu galería desde la aplicación. En Android abrís la foto, tocás los tres puntos, elegís «Establecer como fondo de pantalla» y luego «Pantalla de bloqueo». En iPhone abrís la foto, tocás Compartir, «Fondo de pantalla», la centrás para que el reloj no tape el QR y la dejás solo en «Pantalla de bloqueo». Luego probá escanearla con otro celular.",
   },
   {
-    q: "¿Qué ofrece el Modo Viajero cuando salgo de viaje?",
-    a: "Te acompaña adonde vayas: informa las condiciones climáticas, las alertas meteorológicas y, ante cualquier desperfecto o emergencia, ubica hospitales, comisarías y farmacias según tu ubicación actual.",
+    q: "¿Dónde aparecen las alertas meteorológicas y qué ofrece el Modo Viajero?",
+    a: "El clima y las alertas meteorológicas están en dos módulos: en la pantalla principal de Punta Alta (antes de activar el Modo Viajero) para tu cuidado diario en la ciudad, y dentro del Modo Viajero cuando salís de viaje, donde además te muestra hospitales, comisarías y farmacias cercanos según tu ubicación.",
   },
   {
     q: "¿Qué guías de Primeros Auxilios incluye el Sistema de Asistencia Médica?",

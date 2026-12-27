@@ -87,8 +87,8 @@ export function buildClientLocalFactsReply(
     return `Tu ficha médica está cifrada y protegida con una clave PIN personal de al menos cuatro caracteres. Solo vos podés cargar, confirmar o actualizar tus datos médicos, alergias, medicación y contactos sin necesidad de cambiar tu llavero físico.`;
   }
 
-  if (/(viaj|clima|meteo|alerta|comisar|hospital|ruta|ubicacion|gps|farmacia)/.test(q)) {
-    return `El Modo Viajero te acompaña adonde vayas: informa condiciones climáticas y alertas meteorológicas, y ante cualquier desperfecto o emergencia ubica los hospitales, comisarías y farmacias de turno más cercanos según tu ubicación GPS.`;
+  if (/(tormenta|viento|lluvia|pronostico|clima|meteo|alerta|punta alta|viaj|comisar|hospital|ruta|ubicacion|gps|farmacia)/.test(q)) {
+    return `Las alertas meteorológicas y el clima están en dos módulos de Vortex ID: primero en Punta Alta, antes de activar el Modo Viajero, para cuidar tu día a día en la ciudad; y también dentro del Modo Viajero, donde te acompañan según tu ubicación GPS junto con hospitales, comisarías y farmacias más cercanos.`;
   }
 
   if (/(primeros auxilios|rcp|heimlich|atragant|herida|convulsion)/.test(q)) {
