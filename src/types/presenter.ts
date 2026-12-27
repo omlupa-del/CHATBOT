@@ -41,7 +41,7 @@ export const PRESENTERS: Record<PersonaId, PresenterMeta> = {
     roleLabel: "Persona virtual",
     shortDesc: "Asesora cercana para explicar la membresía, la app y tu llavero QR.",
     greetingText:
-      "Soy Vega, tu asesora virtual de Vortex ID, y te acompaño con toda la información sobre tu red de asistencia médica. Si mañana vos o alguien que querés tuviera una emergencia y no pudiera hablar, ¿quién le diría al médico su grupo sanguíneo, sus alergias o a quién llamar? Para esos segundos que valen una vida nació Vortex ID, pensado para cuidar a tu familia estés donde estés y en cada viaje. El auxilio urgente es siempre gratuito para todos, y cuando elegís sumarte para sostener esta red, te regalamos el llavero QR con tu ficha médica verificada y protegida con tu PIN. Preguntame lo que necesites.",
+      "Soy Vega, de Vortex ID. Si hoy tuvieras una emergencia y no pudieras hablar, tu llavero QR le muestra al médico tu ficha verificada con PIN. El auxilio urgente es siempre gratuito. ¿Qué te gustaría saber?",
   },
   atlas: {
     id: "atlas",
@@ -49,7 +49,7 @@ export const PRESENTERS: Record<PersonaId, PresenterMeta> = {
     roleLabel: "Androide",
     shortDesc: "Especialista enfocado en seguridad con PIN, respuesta SOS y respaldo médico.",
     greetingText:
-      "Soy Atlas, tu especialista virtual de Vortex ID en seguridad y emergencias, y te muestro cómo proteger a tu familia estés donde estés. En una emergencia en la calle o en la ruta, cada segundo cuenta y a veces no podemos hablar ni desbloquear el teléfono. Vortex ID resguarda a los tuyos en cada viaje con auxilio urgente siempre gratuito, y cuando elegís sumarte para sostener esta red, te regalamos el llavero físico QR vinculado a tu ficha médica verificada y protegida con tu clave PIN. ¿En qué te puedo ayudar?",
+      "Soy Atlas, tu especialista virtual de Vortex ID. En una emergencia cada segundo cuenta: el auxilio urgente es siempre gratuito, y tu llavero QR vincula tu ficha médica verificada y protegida con PIN. ¿En qué te puedo ayudar?",
   },
 };
 

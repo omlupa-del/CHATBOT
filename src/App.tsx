@@ -258,7 +258,7 @@ export default function App() {
     }
 
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 6500);
+    const timeoutId = window.setTimeout(() => controller.abort(), 4500);
     try {
       const res = await fetch("/api/tts", {
         method: "POST",
@@ -355,6 +355,51 @@ export default function App() {
         await speakText(replyText, activePersona);
       };
 
+      const lastAssistantMsg = [...messagesRef.current]
+        .reverse()
+        .find((m) => m.role === "assistant")?.text;
+
+      // Instant 0ms replay when user asks to repeat the previous response (or a named recent topic)
+      const normalizedQ = cleaned
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      const isRepeatRequest =
+        /(repet|repite|repit|otra vez|de nuevo|no escuch|no te escuch|lo anterior|volver a decir|decilo|decime de nuevo)/.test(
+          normalizedQ
+        );
+      if (isRepeatRequest && messagesRef.current.some((m) => m.role === "assistant")) {
+        const topicMatchGroups = [
+          /(viaj|clima|meteo|alerta|comisar|hospital|gps|farmacia)/,
+          /(gratis|gratuit|precio|costo|cuota|membresi|3000|3\.000|mercado pago)/,
+          /(identidad|foto|dni|robo|extravio)/,
+          /(validez|verificad|sangre|sanguineo|donante|incucai)/,
+          /(pin|clave|privac|confidenc)/,
+          /(primeros auxilios|rcp|heimlich|herida|convulsion)/,
+          /(sin bater|descargad|se rompio)/,
+          /(bloqueo|bloqueado|pantalla|reposo|fondo)/,
+          /(llavero|qr)/,
+        ];
+        const requestedTopic = topicMatchGroups.find((rx) => rx.test(normalizedQ));
+        const matchedPrev = requestedTopic
+          ? [...messagesRef.current].reverse().find(
+              (m) =>
+                m.role === "assistant" &&
+                requestedTopic.test(
+                  m.text
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                )
+            )?.text
+          : undefined;
+        const replyToRepeat = matchedPrev || lastAssistantMsg;
+        if (replyToRepeat) {
+          await deliverReply(replyToRepeat);
+          return;
+        }
+      }
+
       const chatCacheKey = `${activePersona}:${cleaned.toLowerCase()}`;
       if (via === "topic" || recentHistory.length === 0) {
         const cachedReply = clientChatCacheRef.current.get(chatCacheKey);
@@ -365,7 +410,7 @@ export default function App() {
       }
 
       const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => controller.abort(), 7000);
+      const timeoutId = window.setTimeout(() => controller.abort(), 4500);
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
@@ -385,20 +430,22 @@ export default function App() {
           const fallbackReply = buildClientLocalFactsReply(
             cleaned,
             PRESENTERS[activePersona].name,
-            localDateContext
+            localDateContext,
+            lastAssistantMsg
           );
           await deliverReply(fallbackReply);
           return;
         }
-        const data = (await res.json()) as { reply?: string };
+        const data = (await res.json()) as { reply?: string; fallback?: string };
         const replyText =
           data.reply ||
           buildClientLocalFactsReply(
             cleaned,
             PRESENTERS[activePersona].name,
-            localDateContext
+            localDateContext,
+            lastAssistantMsg
           );
-        if (via === "topic" || recentHistory.length === 0) {
+        if (data.fallback !== "local_facts" && (via === "topic" || recentHistory.length === 0)) {
           if (clientChatCacheRef.current.size >= 40) {
             const oldest = clientChatCacheRef.current.keys().next().value;
             if (oldest) clientChatCacheRef.current.delete(oldest);
@@ -411,7 +458,8 @@ export default function App() {
         const fallbackReply = buildClientLocalFactsReply(
           cleaned,
           PRESENTERS[activePersona].name,
-          localDateContext
+          localDateContext,
+          lastAssistantMsg
         );
         await deliverReply(fallbackReply);
       }

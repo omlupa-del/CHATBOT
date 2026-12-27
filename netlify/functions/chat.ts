@@ -66,15 +66,23 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
     }
   }
 
+  const lastAssistantReply = [...history]
+    .reverse()
+    .find((t) => t.role === "assistant")?.text;
+
   const ai = getChatClient();
   if (!ai) {
     console.warn("[chat] Falta GEMINI_API_KEY en Netlify; usando respuesta local de respaldo.");
-    const reply = cleanTextForSpeech(buildLocalFactsReply(message, persona, dateContext));
+    const reply = cleanTextForSpeech(
+      buildLocalFactsReply(message, persona, dateContext, lastAssistantReply)
+    );
     return jsonResponse(200, { reply, persona, fallback: "local_facts" });
   }
   if (Date.now() < chatCooldownUntil) {
     console.warn("[chat] En pausa temporal por cuota (429); usando respuesta local de respaldo.");
-    const reply = cleanTextForSpeech(buildLocalFactsReply(message, persona, dateContext));
+    const reply = cleanTextForSpeech(
+      buildLocalFactsReply(message, persona, dateContext, lastAssistantReply)
+    );
     return jsonResponse(200, { reply, persona, fallback: "local_facts" });
   }
 
@@ -99,7 +107,9 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
     const reply = cleanTextForSpeech(interaction.output_text ?? "");
     if (!reply) {
       console.warn("[chat] Gemini devolvió una respuesta vacía; usando respuesta local de respaldo.");
-      const fallbackReply = cleanTextForSpeech(buildLocalFactsReply(message, persona, dateContext));
+      const fallbackReply = cleanTextForSpeech(
+        buildLocalFactsReply(message, persona, dateContext, lastAssistantReply)
+      );
       return jsonResponse(200, { reply: fallbackReply, persona, fallback: "local_facts" });
     }
 
@@ -117,7 +127,9 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
       chatCooldownUntil = Date.now() + 60 * 1000;
     }
     console.warn(`[chat] ${describeApiError(err)} — usando respuesta local de respaldo.`);
-    const reply = cleanTextForSpeech(buildLocalFactsReply(message, persona, dateContext));
+    const reply = cleanTextForSpeech(
+      buildLocalFactsReply(message, persona, dateContext, lastAssistantReply)
+    );
     return jsonResponse(200, { reply, persona, fallback: "local_facts" });
   }
 }

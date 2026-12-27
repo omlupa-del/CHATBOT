@@ -7,7 +7,8 @@ export interface LocalDateGreeting {
 export function buildClientLocalFactsReply(
   question: string,
   personaName: string,
-  dateContext?: LocalDateGreeting
+  dateContext?: LocalDateGreeting,
+  previousReply?: string
 ): string {
   const q = question
     .toLowerCase()
@@ -55,6 +56,15 @@ export function buildClientLocalFactsReply(
 
   if (/\b(gracias|muchas gracias|genial|perfecto|excelente|joya|barbaro)\b/.test(q) && q.length < 45) {
     return `¡De nada! Soy ${personaName}, de Vortex ID. Si te queda alguna duda sobre el llavero QR, la pantalla de bloqueo o cómo ingresar, preguntame tranquilo.`;
+  }
+
+  if (
+    previousReply &&
+    /(repet|repite|repit|otra vez|de nuevo|no escuch|no te escuch|lo anterior|volver a decir|decilo)/.test(
+      q
+    )
+  ) {
+    return previousReply;
   }
 
   if (/(ingres|entr|registr|alta|link|enlace|pagina|app|aplicacion|descarg|instal|unir|sumar|suscrib)/.test(q)) {
