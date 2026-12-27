@@ -73,9 +73,9 @@ export function SpatialKeychain({
   return (
     <>
       {compact ? (
-        /* Mobile zero-height mode: floats cleanly in the center seam above the presenter name bars,
-           keeping 100% of both faces, chest logos, captions, and voice buttons unobstructed. */
-        <div className="pointer-events-none absolute bottom-[48px] left-1/2 z-20 -translate-x-1/2">
+        /* Mobile zero-height mode: floats cleanly in the wide open upper-center space between
+           Vega's and Atlas's heads (clear of both bodies, faces, and chest logos). */
+        <div className="pointer-events-none absolute top-[46px] left-1/2 z-20 -translate-x-1/2">
           <button
             type="button"
             onClick={openModal}
