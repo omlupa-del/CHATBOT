@@ -118,7 +118,7 @@ export function buildSystemInstruction(
       }. Si el usuario recién te saluda o inicia la conversación, respondé primero con "${dateContext.timeGreeting}"${
         dateContext.occasionTitle ? ` y un breve saludo por ${dateContext.occasionTitle}` : ""
       } sin repetirlo en todos los mensajes siguientes.`
-    : "";
+    : `La presentación ya se hizo: NO saludes con "Hola", "Buenos días", "Buenas tardes" ni "Buenas noches"; respondé directo a la pregunta con calidez y claridad.`;
 
   return `${personalityLine}
 ${brevityLine}

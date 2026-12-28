@@ -48,6 +48,7 @@ export function isRateLimitError(err: unknown): boolean {
   const raw = (err instanceof Error ? err.message : String(err)).toLowerCase();
   return (
     raw.includes("429") ||
+    raw.includes("too_many_requests") ||
     raw.includes("rate limit") ||
     raw.includes("rate exceeded") ||
     raw.includes("resource_exhausted") ||

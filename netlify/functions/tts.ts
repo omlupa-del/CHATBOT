@@ -13,27 +13,11 @@ import {
   type NetlifyResponse,
 } from "./_shared.ts";
 
-const TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"] as const;
+const TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"] as const;
 const TTS_ATTEMPT_TIMEOUT_MS = 9000;
 const ttsCache = new Map<string, { audioBase64: string; mimeType: string; voice: string }>();
 const TTS_CACHE_MAX = 48;
 const modelCooldownUntil = new Map<string, number>();
-
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`timeout:${label}`)), ms);
-    promise.then(
-      (val) => {
-        clearTimeout(timer);
-        resolve(val);
-      },
-      (err) => {
-        clearTimeout(timer);
-        reject(err);
-      }
-    );
-  });
-}
 
 export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
   if (event.httpMethod === "OPTIONS") return optionsResponse();
@@ -74,8 +58,8 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
 
   for (const model of availableModels) {
     try {
-      const interaction = await withTimeout(
-        audioAi.interactions.create({
+      const interaction = await audioAi.interactions.create(
+        {
           model,
           input: [
             {
@@ -98,9 +82,8 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
             ],
           },
           store: false,
-        }),
-        TTS_ATTEMPT_TIMEOUT_MS,
-        model
+        },
+        { maxRetries: 0, timeout: TTS_ATTEMPT_TIMEOUT_MS }
       );
 
       const audio = interaction.output_audio;
@@ -127,10 +110,10 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
       if (isDailyQuotaError(err)) {
         // Daily Free Tier limit reached on this model; avoid hitting it again for 30 min
         modelCooldownUntil.set(model, Date.now() + 30 * 60 * 1000);
-        console.warn(`[tts] ${model} agotó cuota diaria (${persona}); cambiando a modelo alternativo.`);
+        console.info(`[tts] ${model} agotó cuota diaria (${persona}); usando alternativa.`);
       } else if (isRateLimitError(err)) {
         modelCooldownUntil.set(model, Date.now() + 12 * 1000);
-        console.warn(`[tts] ${model} límite por minuto (${persona}); cambiando a modelo alternativo.`);
+        console.info(`[tts] ${model} límite por minuto (${persona}); usando alternativa.`);
       } else {
         console.warn(`[tts] ${model} falló: ${describeApiError(err)} (${persona}).`);
       }

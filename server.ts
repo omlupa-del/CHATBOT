@@ -40,6 +40,7 @@ function isRateLimitError(err: unknown): boolean {
   const raw = (err instanceof Error ? err.message : String(err)).toLowerCase();
   return (
     raw.includes("429") ||
+    raw.includes("too_many_requests") ||
     raw.includes("rate limit") ||
     raw.includes("rate exceeded") ||
     raw.includes("resource_exhausted") ||
@@ -50,22 +51,6 @@ function isRateLimitError(err: unknown): boolean {
 function isDailyQuotaError(err: unknown): boolean {
   const raw = (err instanceof Error ? err.message : String(err)).toLowerCase();
   return raw.includes("per day") || raw.includes("daily") || raw.includes("requests per day");
-}
-
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`timeout:${label}`)), ms);
-    promise.then(
-      (val) => {
-        clearTimeout(timer);
-        resolve(val);
-      },
-      (err) => {
-        clearTimeout(timer);
-        reject(err);
-      }
-    );
-  });
 }
 
 function extractErrorMessage(err: unknown): { status: number; message: string } {
@@ -268,7 +253,7 @@ app.post("/api/chat", async (req, res) => {
 });
 
 // In-memory cache & per-model cooldowns for /api/tts
-const TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"] as const;
+const TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"] as const;
 const TTS_ATTEMPT_TIMEOUT_MS = 9000;
 const ttsCache = new Map<string, { audioBase64: string; mimeType: string; voice: string }>();
 const TTS_CACHE_MAX = 60;
@@ -302,8 +287,8 @@ app.post("/api/tts", async (req, res) => {
 
   for (const model of availableModels) {
     try {
-      const interaction = await withTimeout(
-        audioAi.interactions.create({
+      const interaction = await audioAi.interactions.create(
+        {
           model,
           input: [
             {
@@ -326,14 +311,13 @@ app.post("/api/tts", async (req, res) => {
             ],
           },
           store: false,
-        }),
-        TTS_ATTEMPT_TIMEOUT_MS,
-        model
+        },
+        { maxRetries: 0, timeout: TTS_ATTEMPT_TIMEOUT_MS }
       );
 
       const audio = interaction.output_audio;
       if (!audio?.data) {
-        console.warn(`[/api/tts] ${model} no devolvió audio; probando modelo alternativo.`);
+        console.info(`[/api/tts] ${model} no devolvió audio; probando modelo alternativo.`);
         continue;
       }
 
@@ -354,12 +338,15 @@ app.post("/api/tts", async (req, res) => {
     } catch (err) {
       if (isDailyQuotaError(err)) {
         ttsModelCooldownUntil.set(model, Date.now() + 30 * 60 * 1000);
-        console.warn(`[/api/tts] ${model} agotó cuota diaria; cambiando a modelo alternativo.`);
+        console.info(`[/api/tts] ${model} agotó cuota diaria; usando alternativa.`);
       } else if (isRateLimitError(err)) {
         ttsModelCooldownUntil.set(model, Date.now() + 12 * 1000);
-        console.warn(`[/api/tts] ${model} límite temporal; cambiando a modelo alternativo.`);
+        console.info(`[/api/tts] ${model} límite temporal; usando alternativa.`);
       } else {
-        console.warn(`[/api/tts] Error en ${model}; probando alternativa.`);
+        const safeMsg = (err instanceof Error ? err.message : String(err))
+          .replace(/AIza[0-9A-Za-z_-]+/g, "[CLAVE_OCULTA]")
+          .slice(0, 140);
+        console.warn(`[/api/tts] Error en ${model} (${safeMsg}); probando alternativa.`);
       }
     }
   }

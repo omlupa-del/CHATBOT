@@ -435,6 +435,9 @@ export default function App() {
         }
       }
 
+      const shouldIncludeGreeting =
+        via !== "topic" && !messagesRef.current.some((m) => m.role === "assistant");
+
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => controller.abort(), 6500);
       try {
@@ -445,7 +448,7 @@ export default function App() {
             message: cleaned,
             persona: activePersona,
             history: recentHistory,
-            ...localDateContext,
+            ...(shouldIncludeGreeting ? localDateContext : {}),
           }),
           signal: controller.signal,
         });
