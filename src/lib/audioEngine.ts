@@ -74,6 +74,7 @@ export class VoiceAudioEngine {
   private browserSentenceSafetyTimer: number | null = null;
   private wavSafetyTimer: number | null = null;
   private pinnedBrowserVoiceUri: Partial<Record<"vega" | "atlas", string>> = {};
+  private audioBufferCache = new Map<string, AudioBuffer>();
 
   private ensurePlaybackContext(): AudioContext {
     if (!this.playbackCtx || this.playbackCtx.state === "closed") {
@@ -272,6 +273,67 @@ export class VoiceAudioEngine {
       source.start(startAt);
 
       // Guaranteed completion even if a mobile browser drops AudioBufferSourceNode.onended
+      this.wavSafetyTimer = window.setTimeout(finish, Math.ceil((decoded.duration + 1.2) * 1000));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Play a bundled MP3/WAV asset URL through Web Audio analyser for instant lip-sync (<80ms)
+  public async playAudioUrl(url: string, onEnd?: () => void): Promise<boolean> {
+    this.stopSpeechPlayback();
+    const myReqId = this.playbackReqId;
+    try {
+      const ctx = this.ensurePlaybackContext();
+      if (!this.analyser) return false;
+
+      if (ctx.state === "suspended") {
+        await Promise.race([
+          ctx.resume().catch(() => {}),
+          new Promise((resolve) => window.setTimeout(resolve, 400)),
+        ]);
+      }
+      if (myReqId !== this.playbackReqId) return false;
+      if (ctx.state !== "running") return false;
+
+      let decoded = this.audioBufferCache.get(url);
+      if (!decoded) {
+        const res = await fetch(url);
+        if (!res.ok) return false;
+        const arrBuf = await res.arrayBuffer();
+        if (myReqId !== this.playbackReqId) return false;
+        decoded = await ctx.decodeAudioData(arrBuf);
+        if (myReqId !== this.playbackReqId) return false;
+        this.audioBufferCache.set(url, decoded);
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = decoded;
+      source.connect(this.analyser);
+
+      let completed = false;
+      const finish = () => {
+        if (completed) return;
+        completed = true;
+        this.activeSources.delete(source);
+        if (this.activeSources.size === 0 && this.wavSafetyTimer !== null) {
+          window.clearTimeout(this.wavSafetyTimer);
+          this.wavSafetyTimer = null;
+        }
+        if (myReqId !== this.playbackReqId) return;
+        if (onEnd) onEnd();
+        if (this.activeSources.size === 0 && !this.browserSpeaking && this.onEndedCallback) {
+          this.onEndedCallback();
+        }
+      };
+
+      this.activeSources.add(source);
+      const startAt = ctx.currentTime + 0.02;
+      this.nextStartTime = startAt + decoded.duration;
+      source.onended = finish;
+      source.start(startAt);
+
       this.wavSafetyTimer = window.setTimeout(finish, Math.ceil((decoded.duration + 1.2) * 1000));
       return true;
     } catch {

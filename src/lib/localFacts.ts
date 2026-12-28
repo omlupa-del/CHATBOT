@@ -51,7 +51,7 @@ export function buildClientLocalFactsReply(
   if (isGreeting) {
     const timePart = dateContext?.timeGreeting ? `¡${dateContext.timeGreeting}! ` : "¡Hola! ";
     const occasionPart = dateContext?.occasionLine ? `${dateContext.occasionLine} ` : "";
-    return `${timePart}${occasionPart}Soy ${personaName}, de Vortex ID, tu Sistema de Asistencia Médica con auxilio urgente siempre gratuito y ficha médica protegida con PIN. ¿Qué te gustaría saber?`;
+    return `${timePart}${occasionPart}Soy ${personaName}, de Vortex ID. Por eso nació nuestro Sistema de Asistencia Médica: para acompañarte cuando cada segundo importa, con tu ficha médica verificada y protegida con PIN en tu llavero QR y pantalla bloqueada. ¿Qué te gustaría saber?`;
   }
 
   if (/\b(gracias|muchas gracias|genial|perfecto|excelente|joya|barbaro)\b/.test(q) && q.length < 45) {
@@ -111,5 +111,5 @@ export function buildClientLocalFactsReply(
     return `Mientras el celular tenga batería —aunque esté bloqueado o con la pantalla en reposo— al tocarla se enciende y se escanea el QR de bloqueo sin pedir tu clave. Si el celular se queda sin batería o se rompe, es imposible escanear la pantalla: ahí entra en acción tu llavero físico impreso Vortex ID.`;
   }
 
-  return `Soy ${personaName}, de Vortex ID, un Sistema de Asistencia Médica con auxilio urgente gratuito 107 y 911, farmacias de turno 24 hs, Modo Viajero y ficha médica SOS verificada y protegida con PIN. Para ver todo en detalle o activar tu cuenta, tocá el botón Entrar a Vortex ID que tenés en pantalla.`;
+  return `Soy ${personaName}, de Vortex ID. Por eso nació nuestro Sistema de Asistencia Médica: para cuidar a quienes más querés con ficha médica SOS verificada y protegida con PIN, llavero QR, farmacias de turno y Modo Viajero. Para ver todo en detalle o activar tu cuenta, tocá el botón Entrar a Vortex ID que tenés en pantalla.`;
 }

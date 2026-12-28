@@ -18,7 +18,7 @@ export const PERSONA_PROFILES: Record<PersonaId, PersonaProfile> = {
     ttsStyle:
       "Voz femenina cálida, expresiva, dinámica, con proyección firme y ritmo ágil y natural en español rioplatense suave/neutro, manteniendo la misma energía cercana en cada respuesta.",
     greetingText:
-      "Soy Vega, de Vortex ID. Si hoy tuvieras una emergencia y no pudieras hablar, tu llavero QR le muestra al médico tu ficha verificada con PIN. El auxilio urgente es siempre gratuito. ¿Qué te gustaría saber?",
+      "Soy Vega, de Vortex ID. Hay momentos en la vida en los que cada segundo importa y no poder hablar puede cambiarlo todo. Por eso nació Vortex ID: un Sistema de Asistencia Médica diseñado para cuidar lo que más querés, reuniendo en tu llavero QR y tu pantalla bloqueada tu ficha médica verificada y protegida con PIN, farmacias de turno y acompañamiento estés donde estés. Un escaneo puede salvar una vida. ¿Qué te gustaría saber?",
   },
   atlas: {
     id: "atlas",
@@ -28,7 +28,7 @@ export const PERSONA_PROFILES: Record<PersonaId, PersonaProfile> = {
     ttsStyle:
       "Voz masculina grave, serena, clara, firme y cercana en español neutro, ritmo ágil y natural de especialista en sistemas de emergencia y seguridad.",
     greetingText:
-      "Soy Atlas, tu especialista virtual de Vortex ID. En una emergencia cada segundo cuenta: el auxilio urgente es siempre gratuito, y tu llavero QR vincula tu ficha médica verificada y protegida con PIN. ¿En qué te puedo ayudar?",
+      "Soy Atlas, tu especialista virtual de Vortex ID. Cuando ocurre una emergencia, los médicos necesitan respuestas claras al instante. Por eso nació Vortex ID: tecnología que protege, un Sistema de Asistencia Médica que vincula tu llavero QR físico y tu pantalla de bloqueo con tu ficha clínica verificada, control de identidad con foto y respaldo protegido con PIN, además de alertas y Modo Viajero. Un escaneo puede salvar una vida. ¿En qué te puedo ayudar?",
   },
 };
 
@@ -106,7 +106,7 @@ export function buildSystemInstruction(
   const brevityLine =
     mode === "live"
       ? `Idioma automático: saludá inicialmente en español, pero si el visitante te habla en cualquier otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma. Nunca digas que solo hablás español. Mantené cada respuesta ágil y breve (1 a 2 oraciones cortas, sin listas largas ni markdown) para que la charla en vivo sea instantánea y natural.`
-      : `Idioma automático: si el visitante te escribe o habla en otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma; si te escribe en español o no está claro, respondé en español. Nunca digas que solo hablás español. No uses asteriscos, negritas, guiones de markdown ni emojis, porque el texto será leído por voz. Mantené cada respuesta directa, amable y muy ágil (1 a 2 oraciones cortas, máximo 38 palabras) salvo que pida explícitamente el paso a paso o más detalle.`;
+      : `Idioma automático: si el visitante te escribe o habla en otro idioma (inglés, portugués, italiano, francés, alemán, etc.), respondé SIEMPRE con fluidez en ese MISMO idioma; si te escribe en español o no está claro, respondé en español. Nunca digas que solo hablás español. No uses asteriscos, negritas, guiones de markdown ni emojis, porque el texto será leído por voz. Mantené cada respuesta directa, amable y muy ágil (1 a 2 oraciones cortas, máximo 28 palabras) salvo que pida explícitamente el paso a paso o más detalle.`;
 
   const greetingContextLine = dateContext?.timeGreeting
     ? `Contexto de horario y fecha actual del visitante: ahora es momento de saludar con "${dateContext.timeGreeting}"${
@@ -187,7 +187,7 @@ export function buildLocalFactsReply(
   if (isGreeting) {
     const timePart = dateContext?.timeGreeting ? `¡${dateContext.timeGreeting}! ` : "¡Hola! ";
     const occasionPart = dateContext?.occasionLine ? `${dateContext.occasionLine} ` : "";
-    return `${timePart}${occasionPart}Soy ${name}, de Vortex ID, tu Sistema de Asistencia Médica con auxilio urgente siempre gratuito y ficha médica protegida con PIN. ¿Qué te gustaría saber?`;
+    return `${timePart}${occasionPart}Soy ${name}, de Vortex ID. Por eso nació nuestro Sistema de Asistencia Médica: para acompañarte cuando cada segundo importa, con tu ficha médica verificada y protegida con PIN en tu llavero QR y pantalla bloqueada. ¿Qué te gustaría saber?`;
   }
 
   if (
@@ -243,5 +243,5 @@ export function buildLocalFactsReply(
     return `Mientras el celular tenga batería —aunque esté bloqueado o con la pantalla en reposo— al tocarla se enciende y se escanea el QR de bloqueo sin pedir tu clave. Si el celular se queda sin batería o se rompe, es imposible escanear la pantalla: ahí entra en acción tu llavero físico impreso Vortex ID.`;
   }
 
-  return `Soy ${name}, de Vortex ID, un Sistema de Asistencia Médica con auxilio urgente gratuito 107 y 911, farmacias de turno 24 hs, Modo Viajero y ficha médica SOS verificada y protegida con PIN. Para ver todo en detalle o activar tu cuenta, tocá el botón Entrar a Vortex ID que tenés en pantalla.`;
+  return `Soy ${name}, de Vortex ID. Por eso nació nuestro Sistema de Asistencia Médica: para cuidar a quienes más querés con ficha médica SOS verificada y protegida con PIN, llavero QR, farmacias de turno y Modo Viajero. Para ver todo en detalle o activar tu cuenta, tocá el botón Entrar a Vortex ID que tenés en pantalla.`;
 }

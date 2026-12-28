@@ -45,7 +45,7 @@ export const PRESENTERS: Record<PersonaId, PresenterMeta> = {
     roleLabel: "Persona virtual",
     shortDesc: "Asesora cercana para explicar la membresía, la app y tu llavero QR.",
     greetingText:
-      "Soy Vega, de Vortex ID. Si hoy tuvieras una emergencia y no pudieras hablar, tu llavero QR le muestra al médico tu ficha verificada con PIN. El auxilio urgente es siempre gratuito. ¿Qué te gustaría saber?",
+      "Soy Vega, de Vortex ID. Hay momentos en la vida en los que cada segundo importa y no poder hablar puede cambiarlo todo. Por eso nació Vortex ID: un Sistema de Asistencia Médica diseñado para cuidar lo que más querés, reuniendo en tu llavero QR y tu pantalla bloqueada tu ficha médica verificada y protegida con PIN, farmacias de turno y acompañamiento estés donde estés. Un escaneo puede salvar una vida. ¿Qué te gustaría saber?",
   },
   atlas: {
     id: "atlas",
@@ -53,7 +53,7 @@ export const PRESENTERS: Record<PersonaId, PresenterMeta> = {
     roleLabel: "Androide",
     shortDesc: "Especialista enfocado en seguridad con PIN, respuesta SOS y respaldo médico.",
     greetingText:
-      "Soy Atlas, tu especialista virtual de Vortex ID. En una emergencia cada segundo cuenta: el auxilio urgente es siempre gratuito, y tu llavero QR vincula tu ficha médica verificada y protegida con PIN. ¿En qué te puedo ayudar?",
+      "Soy Atlas, tu especialista virtual de Vortex ID. Cuando ocurre una emergencia, los médicos necesitan respuestas claras al instante. Por eso nació Vortex ID: tecnología que protege, un Sistema de Asistencia Médica que vincula tu llavero QR físico y tu pantalla de bloqueo con tu ficha clínica verificada, control de identidad con foto y respaldo protegido con PIN, además de alertas y Modo Viajero. Un escaneo puede salvar una vida. ¿En qué te puedo ayudar?",
   },
 };
 

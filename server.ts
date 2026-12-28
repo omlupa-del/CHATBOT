@@ -215,13 +215,26 @@ app.post("/api/chat", async (req, res) => {
       { type: "user_input" as const, content: [{ type: "text" as const, text: message }] },
     ];
 
-    const interaction = await ai.interactions.create({
-      model: "gemini-helium",
-      input: history.length > 0 ? inputSteps : message,
-      system_instruction: buildSystemInstruction(persona, "chat", dateContext),
-      generation_config: { thinking_level: "low" },
-      store: false,
-    });
+    const interaction = await (async () => {
+      try {
+        return await ai.interactions.create({
+          model: "gemini-3.5-flash-lite",
+          input: history.length > 0 ? inputSteps : message,
+          system_instruction: buildSystemInstruction(persona, "chat", dateContext),
+          generation_config: { thinking_level: "minimal" },
+          store: false,
+        });
+      } catch (fastErr) {
+        if (isRateLimitError(fastErr)) throw fastErr;
+        return await ai.interactions.create({
+          model: "gemini-helium",
+          input: history.length > 0 ? inputSteps : message,
+          system_instruction: buildSystemInstruction(persona, "chat", dateContext),
+          generation_config: { thinking_level: "low" },
+          store: false,
+        });
+      }
+    })();
 
     const reply = cleanTextForSpeech(interaction.output_text ?? "");
     if (!reply) {

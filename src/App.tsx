@@ -15,6 +15,7 @@ import {
 } from "./lib/audioEngine";
 import { buildContextualGreeting } from "./lib/contextualGreeting";
 import { buildClientLocalFactsReply } from "./lib/localFacts";
+import { getInstantWelcomeAudioUrl } from "./lib/welcomeAudio";
 
 function nowLabel(): string {
   return new Date().toLocaleTimeString("es-ES", {
@@ -268,7 +269,12 @@ export default function App() {
   // Synthesize & play a Spanish response via /api/tts in one single request so voice timbre
   // stays 100% consistent across every sentence and API quota lasts 4x longer
   const speakText = useCallback(
-    async (text: string, activePersona: PersonaId, onFinished?: () => void) => {
+    async (
+      text: string,
+      activePersona: PersonaId,
+      onFinished?: () => void,
+      instantAudioUrl?: string | null
+    ) => {
       const reqId = ++speechReqIdRef.current;
       audioEngineRef.current?.stopSpeechPlayback();
       // Stay in "thinking" until audio genuinely starts playing so lips never look frozen while waiting on network
@@ -291,6 +297,16 @@ export default function App() {
           finishSpeaking();
         }
       };
+
+      // Instant bundled studio MP3 path for welcome greetings (<80ms, zero quota spent!)
+      if (instantAudioUrl) {
+        const ok = await audioEngineRef.current?.playAudioUrl(instantAudioUrl, finishSpeaking);
+        if (reqId !== speechReqIdRef.current) return;
+        if (ok) {
+          setVoiceState("speaking");
+          return;
+        }
+      }
 
       const fullTrimmed = text.trim();
       const audio = await fetchTtsAudio(fullTrimmed, activePersona);
@@ -420,7 +436,7 @@ export default function App() {
       }
 
       const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => controller.abort(), 4500);
+      const timeoutId = window.setTimeout(() => controller.abort(), 6500);
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
@@ -494,7 +510,8 @@ export default function App() {
       timestamp: nowLabel(),
     };
     setMessages((prev) => [...prev, assistantMsg]);
-    await speakText(contextual.fullText, activePersona);
+    const instantUrl = getInstantWelcomeAudioUrl(activePersona, contextual);
+    await speakText(contextual.fullText, activePersona, undefined, instantUrl);
   }, [speakText]);
 
   // Switch between virtual human (Vega) and android (Atlas)
@@ -595,7 +612,7 @@ export default function App() {
         setLiveInputDraft("");
 
         if (captured) {
-          // Give mobile Chrome a brief beat to release mic audio-focus so Vega's reply plays at full speaker volume
+          // Short release gap so mobile Chrome restores full speaker volume without feeling sluggish
           window.setTimeout(() => {
             handleAskQuestion(captured, "voice").finally(() => {
               if (continuousMode && browserLiveActiveRef.current) {
@@ -603,19 +620,19 @@ export default function App() {
                 const waitToListen = () => {
                   if (!browserLiveActiveRef.current) return;
                   if (audioEngineRef.current?.hasActiveAudio()) {
-                    browserRestartTimerRef.current = window.setTimeout(waitToListen, 140);
+                    browserRestartTimerRef.current = window.setTimeout(waitToListen, 80);
                     return;
                   }
                   browserRestartTimerRef.current = window.setTimeout(() => {
                     if (browserLiveActiveRef.current) {
                       startBrowserRecognition(true);
                     }
-                  }, 160);
+                  }, 80);
                 };
-                browserRestartTimerRef.current = window.setTimeout(waitToListen, 180);
+                browserRestartTimerRef.current = window.setTimeout(waitToListen, 90);
               }
             });
-          }, 120);
+          }, 60);
           return;
         }
 
@@ -625,7 +642,7 @@ export default function App() {
               if (browserLiveActiveRef.current) {
                 startBrowserRecognition(true);
               }
-            }, 180);
+            }, 90);
           }
         } else if (!continuousMode) {
           setVoiceState("idle");
@@ -832,27 +849,32 @@ export default function App() {
       personaRef.current = chosenId;
       setPersona(chosenId);
 
-      // Prime microphone permission right inside the user tap gesture so automatic
-      // hands-free listening opens smoothly without extra clicks right after the greeting
-      let micAllowed = true;
-      if (
-        typeof navigator !== "undefined" &&
-        navigator.mediaDevices &&
-        typeof navigator.mediaDevices.getUserMedia === "function"
-      ) {
-        try {
-          const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          tempStream.getTracks().forEach((t) => t.stop());
-        } catch {
-          micAllowed = false;
+      // Request microphone permission IN PARALLEL so the presenter starts speaking
+      // instantaneously without waiting on any permission dialog
+      const micPromise: Promise<boolean> = (async () => {
+        if (
+          typeof navigator !== "undefined" &&
+          navigator.mediaDevices &&
+          typeof navigator.mediaDevices.getUserMedia === "function"
+        ) {
+          try {
+            const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            tempStream.getTracks().forEach((t) => t.stop());
+            return true;
+          } catch {
+            return false;
+          }
         }
-      }
+        return true;
+      })();
 
-      if (micAllowed) {
-        browserLiveActiveRef.current = true;
-        liveActiveRef.current = true;
-        setLiveActive(true);
-      }
+      void micPromise.then((allowed) => {
+        if (allowed) {
+          browserLiveActiveRef.current = true;
+          liveActiveRef.current = true;
+          setLiveActive(true);
+        }
+      });
 
       const contextual = buildContextualGreeting(chosenId);
       const assistantMsg: ChatMessage = {
@@ -865,14 +887,22 @@ export default function App() {
       };
       setMessages((prev) => [...prev, assistantMsg]);
 
-      await speakText(contextual.fullText, chosenId, () => {
-        if (!micAllowed || !browserLiveActiveRef.current) return;
-        browserRestartTimerRef.current = window.setTimeout(() => {
-          if (browserLiveActiveRef.current && !audioEngineRef.current?.hasActiveAudio()) {
-            startBrowserRecognition(true);
-          }
-        }, 180);
-      });
+      const instantUrl = getInstantWelcomeAudioUrl(chosenId, contextual);
+      await speakText(
+        contextual.fullText,
+        chosenId,
+        () => {
+          void micPromise.then((allowed) => {
+            if (!allowed || !browserLiveActiveRef.current) return;
+            browserRestartTimerRef.current = window.setTimeout(() => {
+              if (browserLiveActiveRef.current && !audioEngineRef.current?.hasActiveAudio()) {
+                startBrowserRecognition(true);
+              }
+            }, 80);
+          });
+        },
+        instantUrl
+      );
     },
     [speakText, startBrowserRecognition]
   );
