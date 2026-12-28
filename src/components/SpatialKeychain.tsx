@@ -7,19 +7,21 @@ interface SpatialKeychainProps {
   isSpeaking: boolean;
   ampLevel: number;
   compact?: boolean;
+  inline?: boolean;
 }
 
 export function SpatialKeychain({
   isSpeaking,
   ampLevel,
   compact = false,
+  inline = false,
 }: SpatialKeychainProps) {
   const [showBack, setShowBack] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalShowBack, setModalShowBack] = useState(false);
 
   // Gently auto-flip between Front QR and Back Shield so both sides shine naturally;
-  // turns a bit more lively when Vega or Atlas is speaking.
+  // turns a bit more lively when Vega is speaking.
   useEffect(() => {
     if (modalOpen) return;
     const intervalMs = isSpeaking ? 4200 : 7200;
@@ -51,20 +53,27 @@ export function SpatialKeychain({
 
   return (
     <>
-      {/* Unified spatial floating orbital 3D keychain on BOTH mobile and desktop:
-          floats cleanly in the wide open upper-center space between Vega's and Atlas's heads
-          (clear of both bodies, faces, and chest logos) with zero extra vertical height. */}
       <div
-        className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 ${
-          compact ? "top-[46px]" : "top-[48px]"
-        }`}
+        className={
+          inline
+            ? "relative flex items-center justify-center"
+            : `pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 ${
+                compact ? "top-[46px]" : "top-[48px]"
+              }`
+        }
       >
         <button
           type="button"
           onClick={openModal}
           aria-label="Ampliar llavero QR Vortex ID en alta resolución"
           className={`group pointer-events-auto relative flex cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] ${
-            compact ? "h-[100px] w-[96px]" : "h-[124px] w-[118px]"
+            inline
+              ? compact
+                ? "h-[112px] w-[108px]"
+                : "h-[144px] w-[138px]"
+              : compact
+                ? "h-[100px] w-[96px]"
+                : "h-[124px] w-[118px]"
           }`}
         >
           {/* Dynamic speech-reactive nebula glow */}
@@ -133,7 +142,13 @@ export function SpatialKeychain({
           >
             <div
               className={`spatial-card-3d relative ${
-                compact ? "h-[84px] w-[55px]" : "h-[106px] w-[69px]"
+                inline
+                  ? compact
+                    ? "h-[92px] w-[60px]"
+                    : "h-[120px] w-[78px]"
+                  : compact
+                    ? "h-[84px] w-[55px]"
+                    : "h-[106px] w-[69px]"
               }`}
               style={{
                 transform: showBack ? "rotateY(180deg)" : "rotateY(0deg)",

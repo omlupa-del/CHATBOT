@@ -13,6 +13,10 @@ import {
   ExternalLink,
   Share2,
   Check,
+  PhoneCall,
+  ShieldCheck,
+  QrCode,
+  CloudSun,
 } from "lucide-react";
 import {
   ASSETS,
@@ -60,18 +64,6 @@ const STATE_LABELS: Record<VoiceState, string> = {
   thinking: "Preparando respuesta...",
   speaking: "Respondiendo por voz",
 };
-
-const IDLE_BARS: number[] = Array(12).fill(0.08);
-
-interface DualPresenterStageProps {
-  persona: PersonaId;
-  onSelectPersona: (id: PersonaId) => void;
-  voiceState: VoiceState;
-  ampLevel: number;
-  mouthOpen: number;
-  bars: number[];
-  compact?: boolean;
-}
 
 function AnimatedVortexLogoBadge({
   isSpeaking,
@@ -133,22 +125,67 @@ function AnimatedVortexLogoBadge({
   );
 }
 
-function DualPresenterStage({
-  persona,
-  onSelectPersona,
+const FEATURE_PILLARS = [
+  {
+    id: "auxilio",
+    icon: PhoneCall,
+    title: "Auxilio 107 / 911",
+    subtitle: "Gratis + farmacias 24 hs",
+    question: "¿Qué servicios son siempre gratuitos para todos y cómo ayuda la membresía a sostener el sistema y regalar el llavero QR?",
+  },
+  {
+    id: "ficha",
+    icon: ShieldCheck,
+    title: "Ficha SOS con PIN",
+    subtitle: "Identidad, sangre e INCUCAI",
+    question: "¿Cómo funcionan el Control de Identidad con foto y la Distinción de Validez Verificada (grupo sanguíneo y donante INCUCAI)?",
+  },
+  {
+    id: "bloqueo",
+    icon: QrCode,
+    title: "QR en bloqueo",
+    subtitle: "Sin desbloquear el celular",
+    question: "¿Cómo funciona el QR en pantalla bloqueada y cómo lo coloco paso a paso como fondo en Android o iPhone?",
+  },
+  {
+    id: "clima",
+    icon: CloudSun,
+    title: "Clima y Viajero",
+    subtitle: "Punta Alta y GPS en ruta",
+    question: "¿Cómo funcionan el clima y las alertas meteorológicas en Punta Alta y en el Modo Viajero?",
+  },
+] as const;
+
+interface SoloVegaStageProps {
+  voiceState: VoiceState;
+  ampLevel: number;
+  mouthOpen: number;
+  bars: number[];
+  onAskQuestion: (text: string, via: "voice" | "text" | "topic") => void;
+  compact?: boolean;
+}
+
+function SoloVegaStage({
   voiceState,
   ampLevel,
   mouthOpen,
   bars,
+  onAskQuestion,
   compact = false,
-}: DualPresenterStageProps) {
+}: SoloVegaStageProps) {
   const isSpeaking = voiceState === "speaking";
   const isListening = voiceState === "listening" || voiceState === "recording";
+  const isBusy = voiceState === "thinking" || voiceState === "connecting";
+  const activeGlow = isSpeaking
+    ? 0.4 + ampLevel * 0.55
+    : isListening
+      ? 0.52
+      : 0.28;
 
   return (
     <div className="relative flex h-full w-full flex-col bg-[#070D19]">
-      {/* Shared Vortex ID Logo Badge (top-center, never covers either face) */}
-      <div className="pointer-events-none absolute top-2.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-[#1E3A5F]/90 bg-[#060B14]/90 px-2.5 py-1 shadow-md backdrop-blur-sm">
+      {/* Clean top badge centered across the stage */}
+      <div className="pointer-events-none absolute top-2.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-[#1E3A5F]/90 bg-[#060B14]/92 px-3 py-1 shadow-md backdrop-blur-sm">
         <img
           src={ASSETS.vortexShield}
           alt="Logo oficial Vortex ID"
@@ -160,102 +197,126 @@ function DualPresenterStage({
         </span>
       </div>
 
-      {/* Dual Side-by-Side Animated Characters */}
+      {/* Balanced Solo Vega + Side Showcase Grid (fills sides with real life-saving value) */}
       <div
-        className={`grid flex-1 grid-cols-2 gap-2 px-2 pb-2 ${compact ? "pt-11" : "pt-12"}`}
+        className={`grid flex-1 gap-2.5 px-2.5 pb-2.5 ${
+          compact
+            ? "grid-cols-[1.08fr_0.92fr] pt-11"
+            : "grid-cols-[1.12fr_0.88fr] pt-12"
+        }`}
       >
-        {(["vega", "atlas"] as PersonaId[]).map((id) => {
-          const item = PRESENTERS[id];
-          const active = persona === id;
-          const activeGlow =
-            active && isSpeaking
-              ? 0.35 + ampLevel * 0.55
-              : active && isListening
-                ? 0.45
-                : active
-                  ? 0.25
-                  : 0;
+        {/* Left Dominant Focal Portrait: Vega */}
+        <div
+          className={`relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#06B6D4]/80 bg-[#0B172A] shadow-[0_0_26px_rgba(6,182,212,0.2)] ${
+            compact ? "min-h-[248px]" : "min-h-[340px] lg:min-h-[392px]"
+          }`}
+        >
+          <div className="relative flex-1 w-full overflow-hidden">
+            <AnimatedPresenter
+              persona="vega"
+              showChrome={false}
+              voiceState={voiceState}
+              ampLevel={ampLevel}
+              mouthOpen={mouthOpen}
+              bars={bars}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-t-xl border-2 border-[#38BDF8] transition-opacity duration-150"
+              style={{ opacity: activeGlow }}
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#060B14]/75 to-transparent" />
+          </div>
 
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onSelectPersona(id)}
-              aria-pressed={active}
-              aria-label={`Elegir a ${item.name}, ${item.roleLabel}`}
-              className={`group relative flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl border text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06B6D4] ${
-                compact ? "min-h-[190px]" : "min-h-[300px] lg:min-h-[360px]"
-              } ${
-                active
-                  ? "border-[#06B6D4] bg-[#0B172A] shadow-[0_0_22px_rgba(6,182,212,0.22)]"
-                  : "border-[#1E2E47] bg-[#08101E] opacity-75 hover:border-[#38BDF8]/65 hover:opacity-100"
-              }`}
-            >
-              <div className="relative flex-1 w-full overflow-hidden">
-                <AnimatedPresenter
-                  persona={id}
-                  showChrome={false}
-                  voiceState={active ? voiceState : "idle"}
-                  ampLevel={active ? ampLevel : 0}
-                  mouthOpen={active ? mouthOpen : 0}
-                  bars={active ? bars : IDLE_BARS}
-                />
-
-                {/* Audio-reactive highlight border on active presenter */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-t-xl border-2 border-[#38BDF8] transition-opacity duration-150"
-                  style={{ opacity: activeGlow }}
-                />
-
-                {/* Subtle bottom gradient so edge blends smoothly without dimming chest logos */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#060B14]/75 to-transparent" />
-              </div>
-
-              <div
-                className={`flex items-center justify-between gap-1.5 border-t px-2.5 py-2 ${
-                  active
-                    ? "border-[#06B6D4]/45 bg-[#0C1D33]"
-                    : "border-[#1A2940] bg-[#081120]"
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`h-2 w-2 shrink-0 rounded-full ${
-                        active ? "bg-[#38BDF8]" : "bg-[#475569]"
-                      }`}
-                    />
-                    <span className="truncate font-display text-sm font-semibold text-white">
-                      {item.name}
-                    </span>
-                  </div>
-                  <p className="truncate pl-3.5 text-[10px] text-[#94A3B8]">
-                    {item.roleLabel}
-                  </p>
-                </div>
+          <div className="flex items-center justify-between gap-2 border-t border-[#06B6D4]/45 bg-[#0C1D33] px-3 py-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
                 <span
-                  className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-semibold tracking-wide ${
-                    active
-                      ? "bg-[#0891B2]/30 text-[#7DD3FC]"
-                      : "bg-[#132036] text-[#94A3B8] group-hover:text-white"
+                  className={`h-2 w-2 shrink-0 rounded-full ${
+                    isListening ? "animate-pulse bg-[#22D3EE]" : "bg-[#38BDF8]"
                   }`}
-                >
-                  {active ? (isSpeaking ? "Habla" : "Activo") : "Elegir"}
+                />
+                <span className="truncate font-display text-sm font-semibold text-white">
+                  Vega
                 </span>
               </div>
-            </button>
-          );
-        })}
-      </div>
+              <p className="truncate pl-3.5 text-[10px] text-[#94A3B8]">
+                Asistente oficial · Vortex ID
+              </p>
+            </div>
+            <span className="shrink-0 rounded-md bg-[#0891B2]/30 px-2 py-0.5 text-[9px] font-semibold tracking-wide text-[#7DD3FC]">
+              {isSpeaking ? "Habla" : isListening ? "Escucha" : "Activa"}
+            </span>
+          </div>
+        </div>
 
-      {/* Dedicated spatial orbital 3D showcase for the high-res double-sided Vortex ID QR keychain */}
-      <SpatialKeychain
-        persona={persona}
-        isSpeaking={isSpeaking}
-        ampLevel={ampLevel}
-        compact={compact}
-      />
+        {/* Right Side Panel: Enlarged Orbital 3D Keychain + 4 Interactive Vortex ID Pillar Cards */}
+        <div className="flex h-full flex-col justify-between gap-2">
+          {/* Orbital 3D Keychain Showcase */}
+          <div
+            className={`relative flex flex-col items-center justify-center overflow-hidden rounded-xl border border-[#1E3A5F] bg-[radial-gradient(ellipse_at_50%_45%,rgba(6,182,212,0.16),rgba(7,16,32,0.96)_72%)] ${
+              compact ? "px-1 pt-1.5 pb-1.5" : "px-2 pt-2.5 pb-2"
+            }`}
+          >
+            <SpatialKeychain
+              persona="vega"
+              isSpeaking={isSpeaking}
+              ampLevel={ampLevel}
+              compact={compact}
+              inline
+            />
+            <p
+              className={`mt-0.5 text-center font-medium text-[#BAE6FD] ${
+                compact ? "text-[9px]" : "text-[10.5px]"
+              }`}
+            >
+              Llavero QR · Tocá para ampliar
+            </p>
+          </div>
+
+          {/* 4 Interactive Vortex ID Pillar Cards (fills side space with instant touch help) */}
+          <div className="flex flex-1 flex-col justify-between gap-1.5">
+            {FEATURE_PILLARS.map((pillar) => {
+              const Icon = pillar.icon;
+              return (
+                <button
+                  key={pillar.id}
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => onAskQuestion(pillar.question, "topic")}
+                  className={`group flex flex-1 cursor-pointer items-center gap-2 rounded-lg border border-[#1E2E47] bg-[#0B1628] text-left transition-all duration-150 hover:border-[#38BDF8]/75 hover:bg-[#10223C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] disabled:cursor-not-allowed disabled:opacity-55 ${
+                    compact ? "px-2 py-1.5" : "px-2.5 py-2"
+                  }`}
+                >
+                  <span
+                    className={`flex shrink-0 items-center justify-center rounded-md border border-[#38BDF8]/35 bg-[#0891B2]/18 text-[#7DD3FC] transition-colors group-hover:bg-[#0891B2] group-hover:text-white ${
+                      compact ? "h-6 w-6" : "h-7 w-7"
+                    }`}
+                  >
+                    <Icon className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className={`truncate font-display font-semibold leading-tight text-white ${
+                        compact ? "text-[10.5px]" : "text-xs"
+                      }`}
+                    >
+                      {pillar.title}
+                    </p>
+                    <p
+                      className={`truncate leading-tight text-[#94A3B8] ${
+                        compact ? "text-[9px]" : "text-[10px]"
+                      }`}
+                    >
+                      {pillar.subtitle}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -297,7 +358,7 @@ export function PresenterStage({
     const shareUrl = `${window.location.origin}${window.location.pathname}`;
     const shareData = {
       title: "Vortex ID — Sistema de Asistencia Médica",
-      text: "Conversá en vivo con Vega y Atlas para conocer Vortex ID: auxilio urgente gratuito, ficha médica verificada con PIN y llavero QR.",
+      text: "Conversá en vivo con Vega para conocer Vortex ID: auxilio urgente, ficha médica verificada con PIN y llavero QR.",
       url: shareUrl,
     };
 
@@ -386,13 +447,12 @@ export function PresenterStage({
         <div className="relative flex flex-1 flex-col overflow-hidden bg-[#0B1424]">
           <div className="relative flex flex-1 flex-col overflow-hidden bg-[#0A1322]">
             <div className="flex-1 overflow-hidden">
-              <DualPresenterStage
-                persona={persona}
-                onSelectPersona={onSelectPersona}
+              <SoloVegaStage
                 voiceState={voiceState}
                 ampLevel={ampLevel}
                 mouthOpen={mouthOpen}
                 bars={bars}
+                onAskQuestion={onAskQuestion}
                 compact
               />
             </div>
@@ -427,10 +487,18 @@ export function PresenterStage({
 
             {/* Compact active-speaker status + real-time audio waveform strip */}
             <div className="flex items-center justify-between gap-3 border-t border-[#1E2E47] bg-[#081222] px-4 py-2 text-white">
-              <p className="truncate text-[11px] text-[#CBD5E1]">
+              <p className="flex min-w-0 items-center gap-1.5 truncate text-[11px] text-[#CBD5E1]">
+                {voiceState === "listening" && (
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#22D3EE]"
+                  />
+                )}
                 <span className="font-semibold text-[#38BDF8]">{currentPresenter.name}</span>
-                <span aria-hidden="true"> · </span>
-                <span>{STATE_LABELS[voiceState]}</span>
+                <span aria-hidden="true">·</span>
+                <span className={voiceState === "listening" ? "font-medium text-[#7DD3FC]" : ""}>
+                  {STATE_LABELS[voiceState]}
+                </span>
               </p>
               <div
                 aria-label="Nivel de voz en tiempo real"
@@ -595,7 +663,7 @@ export function PresenterStage({
             </form>
 
             <p className="text-center text-[11px] text-[#94A3B8]">
-              Tocá a Vega o a Atlas arriba para elegir con quién hablar
+              Tocá cualquier tarjeta o hablá con Vega para conocer Vortex ID
             </p>
 
             <div className="flex items-center gap-2">
@@ -676,13 +744,12 @@ export function PresenterStage({
           <div className="relative flex flex-1 flex-col overflow-hidden rounded-2xl border border-[#1E2E47] bg-[#0B1424]">
             <div className="relative flex w-full flex-1 flex-col overflow-hidden bg-[#0A1322]">
               <div className="flex-1 overflow-hidden">
-                <DualPresenterStage
-                  persona={persona}
-                  onSelectPersona={onSelectPersona}
+                <SoloVegaStage
                   voiceState={voiceState}
                   ampLevel={ampLevel}
                   mouthOpen={mouthOpen}
                   bars={bars}
+                  onAskQuestion={onAskQuestion}
                 />
               </div>
 
@@ -718,9 +785,21 @@ export function PresenterStage({
               <div className="flex items-center justify-between gap-4 border-t border-[#1E2E47] bg-[#081222] px-4 py-2.5 text-white">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-xs text-[#CBD5E1]">
+                    {voiceState === "listening" && (
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#22D3EE]"
+                      />
+                    )}
                     <span className="font-semibold text-[#38BDF8]">{currentPresenter.name}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="truncate">{STATE_LABELS[voiceState]}</span>
+                    <span
+                      className={`truncate ${
+                        voiceState === "listening" ? "font-medium text-[#7DD3FC]" : ""
+                      }`}
+                    >
+                      {STATE_LABELS[voiceState]}
+                    </span>
                   </div>
                 </div>
 
@@ -746,9 +825,8 @@ export function PresenterStage({
             {/* Primary Voice Controls */}
             <div className="flex flex-col gap-2.5 border-t border-[#1E2E47] bg-[#0B1424] p-4">
               <p className="text-center text-xs text-[#94A3B8]">
-                Tocá a <span className="font-medium text-[#E2E8F0]">Vega</span> o a{" "}
-                <span className="font-medium text-[#E2E8F0]">Atlas</span> para elegir con quién
-                hablar
+                Tocá las tarjetas junto a <span className="font-medium text-[#E2E8F0]">Vega</span> o
+                hablá en vivo para resolver cualquier duda
               </p>
 
               <div className="flex items-center gap-2">

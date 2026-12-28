@@ -514,23 +514,11 @@ export default function App() {
     await speakText(contextual.fullText, activePersona, undefined, instantUrl);
   }, [speakText]);
 
-  // Switch between virtual human (Vega) and android (Atlas)
-  const handleSelectPersona = useCallback(
-    (nextId: PersonaId) => {
-      if (nextId === personaRef.current) return;
-      setPersona(nextId);
-      setErrorMsg(null);
-      if (liveActiveRef.current) {
-        // Restart live session with matching persona voice name
-        closeLiveSession();
-      } else {
-        speechReqIdRef.current += 1;
-        audioEngineRef.current?.stopSpeechPlayback();
-        setVoiceState("idle");
-      }
-    },
-    [closeLiveSession]
-  );
+  // Solo presenter mode: Vega stays active for a consistent, trustworthy voice identity
+  const handleSelectPersona = useCallback((_nextId: PersonaId) => {
+    setPersona("vega");
+    personaRef.current = "vega";
+  }, []);
 
   // Free browser-native voice recognition fallback (works seamlessly on static Netlify!)
   const startBrowserRecognition = useCallback(
@@ -658,17 +646,29 @@ export default function App() {
         }
         return true;
       } catch {
-        // Android Chrome occasionally throws while releasing audio focus after TTS; retry once in hands-free mode
+        // Mobile/desktop Chrome can throw briefly while releasing audio focus after TTS;
+        // retry up to 3 times smoothly so hands-free listening resumes automatically
         if (continuousMode && browserLiveActiveRef.current) {
-          browserRestartTimerRef.current = window.setTimeout(() => {
-            if (browserLiveActiveRef.current && !audioEngineRef.current?.hasActiveAudio()) {
+          const retryDelays = [250, 700, 1300];
+          const attemptRetry = (idx: number) => {
+            if (!browserLiveActiveRef.current || audioEngineRef.current?.hasActiveAudio()) return;
+            browserRestartTimerRef.current = window.setTimeout(() => {
+              if (!browserLiveActiveRef.current || audioEngineRef.current?.hasActiveAudio()) return;
               try {
                 recognition.start();
               } catch {
-                // Next restart or user tap will resume
+                if (idx + 1 < retryDelays.length) {
+                  attemptRetry(idx + 1);
+                } else {
+                  setVoiceState("idle");
+                  browserLiveActiveRef.current = false;
+                  liveActiveRef.current = false;
+                  setLiveActive(false);
+                }
               }
-            }
-          }, 420);
+            }, retryDelays[idx]);
+          };
+          attemptRetry(0);
           return true;
         }
         return false;
@@ -838,19 +838,19 @@ export default function App() {
     }
   }, [closeLiveSession, flushLiveTurn, startBrowserRecognition, stopMicCapture]);
 
-  // One-tap Welcome Chooser entry: unlocks audio & mic permission inside the tap,
-  // plays the chosen presenter's greeting, and automatically enters continuous hands-free listening
+  // One-tap Welcome entry: launches solo Vega's instant studio presentation (<80ms),
+  // requests mic permission in parallel, and automatically enters hands-free listening afterward
   const handleChooseAssistant = useCallback(
-    async (chosenId: PersonaId) => {
+    async (_chosenId: PersonaId) => {
+      const soloId: PersonaId = "vega";
       setShowWelcomeChooser(false);
       setErrorMsg(null);
       audioEngineRef.current?.unlock();
 
-      personaRef.current = chosenId;
-      setPersona(chosenId);
+      personaRef.current = soloId;
+      setPersona(soloId);
 
-      // Request microphone permission IN PARALLEL so the presenter starts speaking
-      // instantaneously without waiting on any permission dialog
+      // Request microphone permission IN PARALLEL so Vega starts speaking immediately
       const micPromise: Promise<boolean> = (async () => {
         if (
           typeof navigator !== "undefined" &&
@@ -876,29 +876,35 @@ export default function App() {
         }
       });
 
-      const contextual = buildContextualGreeting(chosenId);
+      const contextual = buildContextualGreeting(soloId);
       const assistantMsg: ChatMessage = {
         id: makeId(),
         role: "assistant",
-        persona: chosenId,
+        persona: soloId,
         text: contextual.fullText,
         via: "voice",
         timestamp: nowLabel(),
       };
       setMessages((prev) => [...prev, assistantMsg]);
 
-      const instantUrl = getInstantWelcomeAudioUrl(chosenId, contextual);
+      const instantUrl = getInstantWelcomeAudioUrl(soloId, contextual);
       await speakText(
         contextual.fullText,
-        chosenId,
+        soloId,
         () => {
           void micPromise.then((allowed) => {
             if (!allowed || !browserLiveActiveRef.current) return;
             browserRestartTimerRef.current = window.setTimeout(() => {
               if (browserLiveActiveRef.current && !audioEngineRef.current?.hasActiveAudio()) {
-                startBrowserRecognition(true);
+                const ok = startBrowserRecognition(true);
+                if (!ok) {
+                  browserLiveActiveRef.current = false;
+                  liveActiveRef.current = false;
+                  setLiveActive(false);
+                  setVoiceState("idle");
+                }
               }
-            }, 80);
+            }, 120);
           });
         },
         instantUrl
