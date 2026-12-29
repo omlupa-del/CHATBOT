@@ -16,6 +16,7 @@ import {
 import { buildContextualGreeting } from "./lib/contextualGreeting";
 import { buildClientLocalFactsReply } from "./lib/localFacts";
 import { getInstantWelcomeAudioUrl } from "./lib/welcomeAudio";
+import { getInstantTopicReply } from "./lib/topicAudio";
 
 function nowLabel(): string {
   return new Date().toLocaleTimeString("es-ES", {
@@ -75,6 +76,7 @@ export default function App() {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
   const recognitionRef = useRef<any>(null);
+  const startBrowserRecognitionRef = useRef<(continuousMode: boolean) => boolean>(() => false);
   const browserLiveActiveRef = useRef(false);
   const browserRestartTimerRef = useRef<number | null>(null);
   const personaRef = useRef<PersonaId>(persona);
@@ -332,6 +334,47 @@ export default function App() {
       audioEngineRef.current?.unlock();
       setErrorMsg(null);
 
+      // Instant zero-quota studio MP3 path for the 4 fixed topic cards beside Vega (<80ms)
+      if (via === "topic") {
+        const instantTopic = getInstantTopicReply(cleaned);
+        if (instantTopic) {
+          audioEngineRef.current?.stopSpeechPlayback();
+          const activePersona = personaRef.current;
+          const stamp = nowLabel();
+          setMessages((prev) => [
+            ...prev,
+            { id: makeId(), role: "user", text: cleaned, via, timestamp: stamp },
+            {
+              id: makeId(),
+              role: "assistant",
+              persona: activePersona,
+              text: instantTopic.text,
+              via,
+              timestamp: stamp,
+            },
+          ]);
+          const wasHandsFree = browserLiveActiveRef.current;
+          if (wasHandsFree && recognitionRef.current) {
+            stopBrowserRecognition();
+          }
+          const resumeHandsFree = wasHandsFree
+            ? () => {
+                browserRestartTimerRef.current = window.setTimeout(() => {
+                  if (
+                    browserLiveActiveRef.current &&
+                    !audioEngineRef.current?.hasActiveAudio() &&
+                    !recognitionRef.current
+                  ) {
+                    startBrowserRecognitionRef.current(true);
+                  }
+                }, 140);
+              }
+            : undefined;
+          await speakText(instantTopic.text, activePersona, resumeHandsFree, instantTopic.audioUrl);
+          return;
+        }
+      }
+
       // If Gemini Live is open, send straight into the live voice session
       if (liveActiveRef.current && wsRef.current?.readyState === WebSocket.OPEN) {
         audioEngineRef.current?.stopSpeechPlayback();
@@ -493,7 +536,7 @@ export default function App() {
         await deliverReply(fallbackReply);
       }
     },
-    [speakText]
+    [speakText, stopBrowserRecognition]
   );
 
   // Play curated welcome greeting with live TTS voice (including local time-of-day & holiday)
@@ -679,6 +722,10 @@ export default function App() {
     },
     [handleAskQuestion, stopBrowserRecognition]
   );
+
+  useEffect(() => {
+    startBrowserRecognitionRef.current = startBrowserRecognition;
+  }, [startBrowserRecognition]);
 
   // Start / Stop real-time voice (uses Gemini Live WebSocket when server.ts is running,
   // and seamlessly switches to browser-native hands-free voice on free static Netlify!)
