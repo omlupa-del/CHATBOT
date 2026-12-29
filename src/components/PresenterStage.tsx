@@ -174,6 +174,8 @@ function SoloVegaStage({
   onAskQuestion,
   compact = false,
 }: SoloVegaStageProps) {
+  const [activePillarId, setActivePillarId] = useState<string | null>(null);
+  const [visitedPillars, setVisitedPillars] = useState<Record<string, boolean>>({});
   const isSpeaking = voiceState === "speaking";
   const isListening = voiceState === "listening" || voiceState === "recording";
   const isBusy = voiceState === "thinking" || voiceState === "connecting";
@@ -182,6 +184,18 @@ function SoloVegaStage({
     : isListening
       ? 0.52
       : 0.28;
+
+  useEffect(() => {
+    if (voiceState === "idle" || voiceState === "listening") {
+      setActivePillarId(null);
+    }
+  }, [voiceState]);
+
+  const handlePillarClick = (pillarId: string, question: string) => {
+    setActivePillarId(pillarId);
+    setVisitedPillars((prev) => (prev[pillarId] ? prev : { ...prev, [pillarId]: true }));
+    onAskQuestion(question, "topic");
+  };
 
   return (
     <div className="relative flex h-full w-full flex-col bg-[#070D19]">
@@ -252,7 +266,7 @@ function SoloVegaStage({
         </div>
 
         {/* Right Side Panel: Enlarged Orbital 3D Keychain + 4 Interactive Vortex ID Pillar Cards */}
-        <div className="flex h-full flex-col justify-between gap-2">
+        <div className="flex h-full flex-col justify-between gap-1.5">
           {/* Orbital 3D Keychain Showcase */}
           <div
             className={`relative flex flex-col items-center justify-center overflow-hidden rounded-xl border border-[#1E3A5F] bg-[radial-gradient(ellipse_at_50%_45%,rgba(6,182,212,0.16),rgba(7,16,32,0.96)_72%)] ${
@@ -275,43 +289,110 @@ function SoloVegaStage({
             </p>
           </div>
 
-          {/* 4 Interactive Vortex ID Pillar Cards (fills side space with instant touch help) */}
+          {/* Crisp minimal invitation cue above the 4 tappable audio cards */}
+          <div
+            className={`flex items-center justify-center gap-1 text-[#7DD3FC] ${
+              compact ? "pt-0.5 text-[8.5px]" : "pt-0.5 text-[9.5px]"
+            }`}
+          >
+            <Volume2 className={compact ? "h-2.5 w-2.5 shrink-0" : "h-3 w-3 shrink-0"} />
+            <span className="font-semibold tracking-[0.12em] uppercase whitespace-nowrap">
+              Tocá para escuchar
+            </span>
+          </div>
+
+          {/* 4 Interactive Vortex ID Pillar Cards (instant voice guides with gentle wave cue) */}
           <div className="flex flex-1 flex-col justify-between gap-1.5">
-            {FEATURE_PILLARS.map((pillar) => {
+            {FEATURE_PILLARS.map((pillar, idx) => {
               const Icon = pillar.icon;
+              const isCardPlaying = activePillarId === pillar.id && isSpeaking;
+              const isVisited = Boolean(visitedPillars[pillar.id]);
               return (
                 <button
                   key={pillar.id}
                   type="button"
                   disabled={isBusy}
-                  onClick={() => onAskQuestion(pillar.question, "topic")}
-                  className={`group flex flex-1 cursor-pointer items-center gap-2 rounded-lg border border-[#1E2E47] bg-[#0B1628] text-left transition-all duration-150 hover:border-[#38BDF8]/75 hover:bg-[#10223C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] disabled:cursor-not-allowed disabled:opacity-55 ${
-                    compact ? "px-2 py-1.5" : "px-2.5 py-2"
-                  }`}
+                  aria-label={`${pillar.title}: ${pillar.subtitle}. Tocá para escuchar a Vega`}
+                  onClick={() => handlePillarClick(pillar.id, pillar.question)}
+                  className={`group relative flex flex-1 cursor-pointer items-center justify-between gap-1.5 overflow-hidden rounded-lg border text-left transition-all duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8] disabled:cursor-not-allowed disabled:opacity-55 ${
+                    isCardPlaying
+                      ? "border-[#38BDF8] bg-[#0E2847] shadow-[0_0_16px_rgba(56,189,248,0.28)]"
+                      : isVisited
+                        ? "border-[#1E3A5F] bg-[#0C1A30] hover:border-[#38BDF8]/80 hover:bg-[#10223C]"
+                        : "border-[#1E3554] bg-[#0B1628] hover:border-[#38BDF8]/85 hover:bg-[#10223C]"
+                  } ${compact ? "px-2 py-1.5" : "px-2.5 py-2"}`}
                 >
+                  {/* Subtle sequential glint inviting touch when no card is currently playing */}
+                  {!isCardPlaying && !isSpeaking && (
+                    <span
+                      aria-hidden="true"
+                      className="card-invite-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-[#38BDF8]/25 to-transparent"
+                      style={{ animationDelay: `${idx * 1.15}s` }}
+                    />
+                  )}
+
+                  <div className="relative z-10 flex min-w-0 items-center gap-2">
+                    <span
+                      className={`flex shrink-0 items-center justify-center rounded-md border transition-colors ${
+                        isCardPlaying
+                          ? "border-[#38BDF8] bg-[#0891B2] text-white"
+                          : "border-[#38BDF8]/35 bg-[#0891B2]/18 text-[#7DD3FC] group-hover:bg-[#0891B2] group-hover:text-white"
+                      } ${compact ? "h-6 w-6" : "h-7 w-7"}`}
+                    >
+                      <Icon className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className={`truncate font-display font-semibold leading-tight text-white ${
+                          compact ? "text-[10.5px]" : "text-xs"
+                        }`}
+                      >
+                        {pillar.title}
+                      </p>
+                      <p
+                        className={`truncate leading-tight text-[#94A3B8] ${
+                          compact ? "text-[9px]" : "text-[10px]"
+                        }`}
+                      >
+                        {pillar.subtitle}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Right audio affordance: animated bars while playing, subtle speaker otherwise */}
                   <span
-                    className={`flex shrink-0 items-center justify-center rounded-md border border-[#38BDF8]/35 bg-[#0891B2]/18 text-[#7DD3FC] transition-colors group-hover:bg-[#0891B2] group-hover:text-white ${
-                      compact ? "h-6 w-6" : "h-7 w-7"
+                    aria-hidden="true"
+                    className={`relative z-10 flex shrink-0 items-center justify-center transition-colors ${
+                      compact ? "h-5 w-5" : "h-6 w-6"
+                    } ${
+                      isCardPlaying
+                        ? "text-[#38BDF8]"
+                        : isVisited
+                          ? "text-[#38BDF8]/65 group-hover:text-[#7DD3FC]"
+                          : "text-[#7DD3FC]/75 group-hover:text-white"
                     }`}
                   >
-                    <Icon className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+                    {isCardPlaying ? (
+                      <span className="flex h-3 items-end gap-[2px]">
+                        <span
+                          className="card-eq-bar w-[2px] rounded-full bg-[#38BDF8]"
+                          style={{ height: "100%", animationDelay: "0s" }}
+                        />
+                        <span
+                          className="card-eq-bar w-[2px] rounded-full bg-[#7DD3FC]"
+                          style={{ height: "100%", animationDelay: "0.22s" }}
+                        />
+                        <span
+                          className="card-eq-bar w-[2px] rounded-full bg-[#38BDF8]"
+                          style={{ height: "100%", animationDelay: "0.42s" }}
+                        />
+                      </span>
+                    ) : isVisited ? (
+                      <Check className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
+                    ) : (
+                      <Volume2 className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
+                    )}
                   </span>
-                  <div className="min-w-0">
-                    <p
-                      className={`truncate font-display font-semibold leading-tight text-white ${
-                        compact ? "text-[10.5px]" : "text-xs"
-                      }`}
-                    >
-                      {pillar.title}
-                    </p>
-                    <p
-                      className={`truncate leading-tight text-[#94A3B8] ${
-                        compact ? "text-[9px]" : "text-[10px]"
-                      }`}
-                    >
-                      {pillar.subtitle}
-                    </p>
-                  </div>
                 </button>
               );
             })}

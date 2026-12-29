@@ -325,6 +325,41 @@
   will-change: transform, opacity;
 }
 
+/* Subtle sequential invite glint & live equalizer bars for the 4 interactive topic cards */
+@keyframes card-invite-sweep {
+  0%, 72%, 100% {
+    transform: translate3d(-130%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  80% {
+    opacity: 0.42;
+  }
+  92% {
+    transform: translate3d(260%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes card-eq-pulse {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.card-invite-sweep {
+  animation: card-invite-sweep 9.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.card-eq-bar {
+  animation: card-eq-pulse 0.85s ease-in-out infinite;
+  transform-origin: bottom;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -349,7 +384,9 @@
   .logo-orbit-ccw,
   .logo-orbit-ccw-fast,
   .logo-glow-pulse,
-  .logo-sheen {
+  .logo-sheen,
+  .card-invite-sweep,
+  .card-eq-bar {
     animation: none;
   }
   .spatial-card-3d {
