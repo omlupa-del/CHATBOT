@@ -20,7 +20,7 @@ export function SpatialKeychain({
   const [modalOpen, setModalOpen] = useState(false);
   const [modalShowBack, setModalShowBack] = useState(false);
 
-  // Gently auto-flip between Front QR and Back Shield so both sides shine naturally;
+  // Gently auto-flip between Front Logo Shield and Back QR so both sides shine naturally;
   // turns a bit more lively when Vega is speaking.
   useEffect(() => {
     if (modalOpen) return;
@@ -163,7 +163,7 @@ export function SpatialKeychain({
               >
                 <img
                   src={ASSETS.vortexKeychainFront}
-                  alt="Llavero QR Vortex ID frente"
+                  alt="Llavero Vortex ID frente con logo y escudo"
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                 />
                 <span
@@ -183,7 +183,7 @@ export function SpatialKeychain({
               >
                 <img
                   src={ASSETS.vortexKeychainBack}
-                  alt="Llavero QR Vortex ID dorso"
+                  alt="Llavero Vortex ID dorso con código QR SOS"
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                 />
                 <span
@@ -252,7 +252,7 @@ export function SpatialKeychain({
                 <div className="spatial-float relative w-[240px] overflow-hidden rounded-2xl border border-[#38BDF8]/70 bg-[#050A14] shadow-[0_18px_40px_rgba(0,0,0,0.75),0_0_26px_rgba(6,182,212,0.3)] md:w-[270px]">
                   <img
                     src={ASSETS.vortexKeychainFront}
-                    alt="Frente del llavero QR Vortex ID SOS"
+                    alt="Frente del llavero Vortex ID con logo y escudo"
                     className="h-auto w-full object-contain"
                   />
                   <span
@@ -261,7 +261,7 @@ export function SpatialKeychain({
                   />
                 </div>
                 <figcaption className="text-xs font-medium text-[#BAE6FD]">
-                  Frente · Código QR SOS
+                  Frente · Escudo y funciones
                 </figcaption>
               </figure>
 
@@ -272,7 +272,7 @@ export function SpatialKeychain({
                 >
                   <img
                     src={ASSETS.vortexKeychainBack}
-                    alt="Dorso del llavero metálico Vortex ID"
+                    alt="Dorso del llavero Vortex ID con código QR SOS"
                     className="h-auto w-full object-contain"
                   />
                   <span
@@ -282,7 +282,7 @@ export function SpatialKeychain({
                   />
                 </div>
                 <figcaption className="text-xs font-medium text-[#BAE6FD]">
-                  Dorso · Escudo y funciones
+                  Dorso · Código QR SOS
                 </figcaption>
               </figure>
             </div>
@@ -302,14 +302,14 @@ export function SpatialKeychain({
                   <div className="spatial-face absolute inset-0 overflow-hidden rounded-2xl border border-[#38BDF8]/75 bg-[#050A14] shadow-[0_16px_38px_rgba(0,0,0,0.8),0_0_28px_rgba(6,182,212,0.35)]">
                     <img
                       src={ASSETS.vortexKeychainFront}
-                      alt="Frente del llavero QR Vortex ID SOS"
+                      alt="Frente del llavero Vortex ID con logo y escudo"
                       className="h-full w-full object-cover"
                     />
                   </div>
                   <div className="spatial-face spatial-face-back absolute inset-0 overflow-hidden rounded-2xl border border-[#38BDF8]/75 bg-[#050A14] shadow-[0_16px_38px_rgba(0,0,0,0.8),0_0_28px_rgba(225,29,72,0.28)]">
                     <img
                       src={ASSETS.vortexKeychainBack}
-                      alt="Dorso del llavero metálico Vortex ID"
+                      alt="Dorso del llavero Vortex ID con código QR SOS"
                       className="h-full w-full object-cover"
                     />
                   </div>
@@ -326,7 +326,7 @@ export function SpatialKeychain({
                       : "border-[#243652] bg-[#0B172A] text-[#94A3B8]"
                   }`}
                 >
-                  Frente QR
+                  Frente logo
                 </button>
                 <button
                   type="button"
@@ -337,7 +337,7 @@ export function SpatialKeychain({
                       : "border-[#243652] bg-[#0B172A] text-[#94A3B8]"
                   }`}
                 >
-                  Dorso escudo
+                  Dorso QR
                 </button>
               </div>
             </div>
