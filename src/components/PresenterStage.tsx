@@ -54,6 +54,7 @@ interface PresenterStageProps {
   audioEngineRef: React.RefObject<VoiceAudioEngine | null>;
   mobileOnly?: boolean;
   embedMode?: boolean;
+  idleLabel?: string;
 }
 
 const STATE_LABELS: Record<VoiceState, string> = {
@@ -342,6 +343,7 @@ export function PresenterStage({
   audioEngineRef,
   mobileOnly = false,
   embedMode = false,
+  idleLabel,
 }: PresenterStageProps) {
   const [inputValue, setInputValue] = useState("");
   const [shareCopied, setShareCopied] = useState(false);
@@ -497,7 +499,7 @@ export function PresenterStage({
                 <span className="font-semibold text-[#38BDF8]">{currentPresenter.name}</span>
                 <span aria-hidden="true">·</span>
                 <span className={voiceState === "listening" ? "font-medium text-[#7DD3FC]" : ""}>
-                  {STATE_LABELS[voiceState]}
+                  {voiceState === "idle" && idleLabel ? idleLabel : STATE_LABELS[voiceState]}
                 </span>
               </p>
               <div
@@ -798,7 +800,7 @@ export function PresenterStage({
                         voiceState === "listening" ? "font-medium text-[#7DD3FC]" : ""
                       }`}
                     >
-                      {STATE_LABELS[voiceState]}
+                      {voiceState === "idle" && idleLabel ? idleLabel : STATE_LABELS[voiceState]}
                     </span>
                   </div>
                 </div>

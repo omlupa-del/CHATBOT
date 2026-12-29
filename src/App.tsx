@@ -17,6 +17,7 @@ import { buildContextualGreeting } from "./lib/contextualGreeting";
 import { buildClientLocalFactsReply } from "./lib/localFacts";
 import { getInstantWelcomeAudioUrl } from "./lib/welcomeAudio";
 import { getInstantTopicReply } from "./lib/topicAudio";
+import { detectClosingIntent, VEGA_FAREWELL_REPLY } from "./lib/farewell";
 
 function nowLabel(): string {
   return new Date().toLocaleTimeString("es-ES", {
@@ -38,6 +39,7 @@ export default function App() {
   const [liveInputDraft, setLiveInputDraft] = useState("");
   const [liveOutputDraft, setLiveOutputDraft] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [conversationEnded, setConversationEnded] = useState(false);
   const [isEmbed] = useState<boolean>(() =>
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("embed") === "1"
@@ -79,6 +81,7 @@ export default function App() {
   const startBrowserRecognitionRef = useRef<(continuousMode: boolean) => boolean>(() => false);
   const browserLiveActiveRef = useRef(false);
   const browserRestartTimerRef = useRef<number | null>(null);
+  const noSpeechCountRef = useRef(0);
   const personaRef = useRef<PersonaId>(persona);
   const liveActiveRef = useRef(liveActive);
   const liveInputAccRef = useRef("");
@@ -151,8 +154,10 @@ export default function App() {
     }
   }, []);
 
-  const closeLiveSession = useCallback(() => {
+  const pauseHandsFreeQuietly = useCallback(() => {
     browserLiveActiveRef.current = false;
+    liveActiveRef.current = false;
+    noSpeechCountRef.current = 0;
     stopBrowserRecognition();
     stopMicCapture();
     if (wsRef.current) {
@@ -166,15 +171,19 @@ export default function App() {
       }
       wsRef.current = null;
     }
-    speechReqIdRef.current += 1;
-    audioEngineRef.current?.stopSpeechPlayback();
     setLiveActive(false);
     setLiveInputDraft("");
     setLiveOutputDraft("");
     liveInputAccRef.current = "";
     liveOutputAccRef.current = "";
-    setVoiceState("idle");
   }, [stopBrowserRecognition, stopMicCapture]);
+
+  const closeLiveSession = useCallback(() => {
+    pauseHandsFreeQuietly();
+    speechReqIdRef.current += 1;
+    audioEngineRef.current?.stopSpeechPlayback();
+    setVoiceState("idle");
+  }, [pauseHandsFreeQuietly]);
 
   // Clean up on unmount
   useEffect(() => {
@@ -333,6 +342,45 @@ export default function App() {
       if (!cleaned) return;
       audioEngineRef.current?.unlock();
       setErrorMsg(null);
+      noSpeechCountRef.current = 0;
+
+      // Graceful closing detection ("muchas gracias", "chau", "eso es todo", etc.):
+      // stop continuous mic/WebSocket immediately so there are ZERO trailing beeps,
+      // play Vega's serene studio farewell, and rest in idle until next inquiry.
+      const closingIntent = via !== "topic" ? detectClosingIntent(cleaned) : null;
+      if (closingIntent === "spanish") {
+        pauseHandsFreeQuietly();
+        audioEngineRef.current?.stopSpeechPlayback();
+        const activePersona = personaRef.current;
+        const stamp = nowLabel();
+        setConversationEnded(true);
+        setMessages((prev) => [
+          ...prev,
+          { id: makeId(), role: "user", text: cleaned, via, timestamp: stamp },
+          {
+            id: makeId(),
+            role: "assistant",
+            persona: activePersona,
+            text: VEGA_FAREWELL_REPLY.text,
+            via,
+            timestamp: stamp,
+          },
+        ]);
+        await speakText(
+          VEGA_FAREWELL_REPLY.text,
+          activePersona,
+          undefined,
+          VEGA_FAREWELL_REPLY.audioUrl
+        );
+        return;
+      }
+
+      if (closingIntent === "other") {
+        pauseHandsFreeQuietly();
+        setConversationEnded(true);
+      } else {
+        setConversationEnded(false);
+      }
 
       // Instant zero-quota studio MP3 path for the 4 fixed topic cards beside Vega (<80ms)
       if (via === "topic") {
@@ -536,13 +584,14 @@ export default function App() {
         await deliverReply(fallbackReply);
       }
     },
-    [speakText, stopBrowserRecognition]
+    [speakText, stopBrowserRecognition, pauseHandsFreeQuietly]
   );
 
   // Play curated welcome greeting with live TTS voice (including local time-of-day & holiday)
   const handlePlayWelcome = useCallback(async () => {
     audioEngineRef.current?.unlock();
     setErrorMsg(null);
+    setConversationEnded(false);
     if (liveActiveRef.current) return;
     const activePersona = personaRef.current;
     const contextual = buildContextualGreeting(activePersona);
@@ -586,6 +635,8 @@ export default function App() {
       recognitionRef.current = recognition;
 
       let finalCaptured = "";
+      let sawSpeech = false;
+      let sawNoSpeechErr = false;
 
       recognition.onstart = () => {
         setLiveInputDraft("");
@@ -593,6 +644,8 @@ export default function App() {
       };
 
       recognition.onresult = (event: any) => {
+        sawSpeech = true;
+        noSpeechCountRef.current = 0;
         let interim = "";
         let finalText = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -616,15 +669,33 @@ export default function App() {
             "Necesitamos permiso de micrófono para escucharte. Autorizá el acceso en tu navegador o escribí tu pregunta."
           );
           browserLiveActiveRef.current = false;
+          liveActiveRef.current = false;
           setLiveActive(false);
           setVoiceState("idle");
           return;
         }
-        // Quietly keep listening on benign timeouts/interruptions during hands-free mode
+        // Gently auto-pause after 2 consecutive silent cycles so mobile browsers stop beeping
+        if (continuousMode && browserLiveActiveRef.current && errCode === "no-speech") {
+          sawNoSpeechErr = true;
+          noSpeechCountRef.current += 1;
+          if (noSpeechCountRef.current >= 2) {
+            pauseHandsFreeQuietly();
+            setConversationEnded(true);
+            setVoiceState("idle");
+            return;
+          }
+          browserRestartTimerRef.current = window.setTimeout(() => {
+            if (browserLiveActiveRef.current && !audioEngineRef.current?.hasActiveAudio()) {
+              startBrowserRecognition(true);
+            }
+          }, 320);
+          return;
+        }
+        // Quietly keep listening on benign interruptions during hands-free mode
         if (
           continuousMode &&
           browserLiveActiveRef.current &&
-          (errCode === "no-speech" || errCode === "aborted" || errCode === "network")
+          (errCode === "aborted" || errCode === "network")
         ) {
           browserRestartTimerRef.current = window.setTimeout(() => {
             if (browserLiveActiveRef.current && !audioEngineRef.current?.hasActiveAudio()) {
@@ -646,6 +717,7 @@ export default function App() {
         setLiveInputDraft("");
 
         if (captured) {
+          noSpeechCountRef.current = 0;
           // Short release gap so mobile Chrome restores full speaker volume without feeling sluggish
           window.setTimeout(() => {
             handleAskQuestion(captured, "voice").finally(() => {
@@ -671,6 +743,15 @@ export default function App() {
         }
 
         if (continuousMode && browserLiveActiveRef.current) {
+          if (!sawSpeech && !sawNoSpeechErr) {
+            noSpeechCountRef.current += 1;
+            if (noSpeechCountRef.current >= 2) {
+              pauseHandsFreeQuietly();
+              setConversationEnded(true);
+              setVoiceState("idle");
+              return;
+            }
+          }
           if (!audioEngineRef.current?.hasActiveAudio()) {
             browserRestartTimerRef.current = window.setTimeout(() => {
               if (browserLiveActiveRef.current) {
@@ -720,7 +801,7 @@ export default function App() {
         return false;
       }
     },
-    [handleAskQuestion, stopBrowserRecognition]
+    [handleAskQuestion, stopBrowserRecognition, pauseHandsFreeQuietly]
   );
 
   useEffect(() => {
@@ -731,6 +812,8 @@ export default function App() {
   // and seamlessly switches to browser-native hands-free voice on free static Netlify!)
   const handleToggleLive = useCallback(async () => {
     setErrorMsg(null);
+    setConversationEnded(false);
+    noSpeechCountRef.current = 0;
     if (liveActiveRef.current || browserLiveActiveRef.current) {
       closeLiveSession();
       return;
@@ -1076,7 +1159,9 @@ export default function App() {
             setMessages([]);
             setLiveInputDraft("");
             setLiveOutputDraft("");
+            setConversationEnded(false);
           }}
+          idleLabel={conversationEnded ? "En descanso · Tocá para consultar" : undefined}
           messages={messages}
           liveInputDraft={liveInputDraft}
           liveOutputDraft={liveOutputDraft}
@@ -1116,7 +1201,9 @@ export default function App() {
             setMessages([]);
             setLiveInputDraft("");
             setLiveOutputDraft("");
+            setConversationEnded(false);
           }}
+          idleLabel={conversationEnded ? "En descanso · Tocá para consultar" : undefined}
           messages={messages}
           liveInputDraft={liveInputDraft}
           liveOutputDraft={liveOutputDraft}
@@ -1168,7 +1255,9 @@ export default function App() {
             setMessages([]);
             setLiveInputDraft("");
             setLiveOutputDraft("");
+            setConversationEnded(false);
           }}
+          idleLabel={conversationEnded ? "En descanso · Tocá para consultar" : undefined}
           messages={messages}
           liveInputDraft={liveInputDraft}
           liveOutputDraft={liveOutputDraft}
