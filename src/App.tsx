@@ -983,32 +983,8 @@ export default function App() {
       personaRef.current = soloId;
       setPersona(soloId);
 
-      // Request microphone permission IN PARALLEL so Vega starts speaking immediately
-      const micPromise: Promise<boolean> = (async () => {
-        if (
-          typeof navigator !== "undefined" &&
-          navigator.mediaDevices &&
-          typeof navigator.mediaDevices.getUserMedia === "function"
-        ) {
-          try {
-            const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            tempStream.getTracks().forEach((t) => t.stop());
-            return true;
-          } catch {
-            return false;
-          }
-        }
-        return true;
-      })();
-
-      void micPromise.then((allowed) => {
-        if (allowed) {
-          browserLiveActiveRef.current = true;
-          liveActiveRef.current = true;
-          setLiveActive(true);
-        }
-      });
-
+      // Start hands-free listening only AFTER Vega finishes her opening greeting,
+      // so mobile OS audio-focus switching never ducks or clips "¡Buenos días!".
       const contextual = buildContextualGreeting(soloId);
       const assistantMsg: ChatMessage = {
         id: makeId(),
@@ -1025,20 +1001,20 @@ export default function App() {
         contextual.fullText,
         soloId,
         () => {
-          void micPromise.then((allowed) => {
-            if (!allowed || !browserLiveActiveRef.current) return;
-            browserRestartTimerRef.current = window.setTimeout(() => {
-              if (browserLiveActiveRef.current && !audioEngineRef.current?.hasActiveAudio()) {
-                const ok = startBrowserRecognition(true);
-                if (!ok) {
-                  browserLiveActiveRef.current = false;
-                  liveActiveRef.current = false;
-                  setLiveActive(false);
-                  setVoiceState("idle");
-                }
+          browserRestartTimerRef.current = window.setTimeout(() => {
+            if (!audioEngineRef.current?.hasActiveAudio()) {
+              browserLiveActiveRef.current = true;
+              liveActiveRef.current = true;
+              setLiveActive(true);
+              const ok = startBrowserRecognition(true);
+              if (!ok) {
+                browserLiveActiveRef.current = false;
+                liveActiveRef.current = false;
+                setLiveActive(false);
+                setVoiceState("idle");
               }
-            }, 120);
-          });
+            }
+          }, 160);
         },
         instantUrl
       );

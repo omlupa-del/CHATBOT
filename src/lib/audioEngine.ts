@@ -75,6 +75,7 @@ export class VoiceAudioEngine {
   private wavSafetyTimer: number | null = null;
   private pinnedBrowserVoiceUri: Partial<Record<"vega" | "atlas", string>> = {};
   private audioBufferCache = new Map<string, AudioBuffer>();
+  private lastPlaybackEndedAt = 0;
 
   private ensurePlaybackContext(): AudioContext {
     if (!this.playbackCtx || this.playbackCtx.state === "closed") {
@@ -119,7 +120,10 @@ export class VoiceAudioEngine {
       if (ctx.state === "suspended") {
         ctx.resume().catch(() => {});
       }
-      const silentBuffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      // Play a brief 120ms silent buffer so phone speakers and Bluetooth earbuds wake up
+      // BEFORE Vega's first spoken syllable ("¡Buenos días!").
+      const frameCount = Math.max(1, Math.floor(ctx.sampleRate * 0.12));
+      const silentBuffer = ctx.createBuffer(1, frameCount, ctx.sampleRate);
       const source = ctx.createBufferSource();
       source.buffer = silentBuffer;
       source.connect(ctx.destination);
@@ -254,6 +258,7 @@ export class VoiceAudioEngine {
         if (completed) return;
         completed = true;
         this.activeSources.delete(source);
+        this.lastPlaybackEndedAt = Date.now();
         if (this.activeSources.size === 0 && this.wavSafetyTimer !== null) {
           window.clearTimeout(this.wavSafetyTimer);
           this.wavSafetyTimer = null;
@@ -266,14 +271,18 @@ export class VoiceAudioEngine {
       };
 
       this.activeSources.add(source);
-      const startAt = ctx.currentTime + 0.04;
+      const isColdOutput = Date.now() - this.lastPlaybackEndedAt > 8000;
+      const startAt = ctx.currentTime + (isColdOutput ? 0.28 : 0.1);
       this.nextStartTime = startAt + decoded.duration;
 
       source.onended = finish;
       source.start(startAt);
 
       // Guaranteed completion even if a mobile browser drops AudioBufferSourceNode.onended
-      this.wavSafetyTimer = window.setTimeout(finish, Math.ceil((decoded.duration + 1.2) * 1000));
+      this.wavSafetyTimer = window.setTimeout(
+        finish,
+        Math.ceil((decoded.duration + (isColdOutput ? 0.3 : 0.1) + 1.2) * 1000)
+      );
       return true;
     } catch {
       return false;
@@ -317,6 +326,7 @@ export class VoiceAudioEngine {
         if (completed) return;
         completed = true;
         this.activeSources.delete(source);
+        this.lastPlaybackEndedAt = Date.now();
         if (this.activeSources.size === 0 && this.wavSafetyTimer !== null) {
           window.clearTimeout(this.wavSafetyTimer);
           this.wavSafetyTimer = null;
@@ -329,12 +339,19 @@ export class VoiceAudioEngine {
       };
 
       this.activeSources.add(source);
-      const startAt = ctx.currentTime + 0.02;
+      // Give cold phone speakers / Bluetooth earbuds a clean cushion so the opening
+      // greeting ("¡Buenos días!") is never clipped on mobile playback.
+      const isColdOutput = Date.now() - this.lastPlaybackEndedAt > 8000;
+      const leadSec = isColdOutput ? 0.34 : 0.1;
+      const startAt = ctx.currentTime + leadSec;
       this.nextStartTime = startAt + decoded.duration;
       source.onended = finish;
       source.start(startAt);
 
-      this.wavSafetyTimer = window.setTimeout(finish, Math.ceil((decoded.duration + 1.2) * 1000));
+      this.wavSafetyTimer = window.setTimeout(
+        finish,
+        Math.ceil((decoded.duration + leadSec + 1.2) * 1000)
+      );
       return true;
     } catch {
       return false;
