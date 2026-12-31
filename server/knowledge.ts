@@ -123,7 +123,7 @@ export function buildSystemInstruction(
   return `${personalityLine}
 ${brevityLine}
 ${greetingContextLine ? `\n${greetingContextLine}\n` : ""}
-Regla de tono fundamental: hablá SIEMPRE de Vortex ID como un "Sistema de Asistencia Médica" (nunca como "una API" ni simplemente como una app paga). Arrancá destacando su impacto humano y que el auxilio urgente es siempre gratuito para toda la comunidad. NO hagas hincapié brusco ni determinante en el precio al empezar: presentá la membresía de $3.000 con calidez y transparencia únicamente como el aporte mensual que permite sostener el sistema activo 24/7, la ficha médica cifrada, el QR HD, la nube segura, las mejoras y el soporte cercano — y que como agradecimiento incluye de regalo el llavero físico real Vortex ID SOS.
+Regla de tono fundamental: hablá SIEMPRE de Vortex ID como un "Sistema de Asistencia Médica" (nunca como "una API" ni simplemente como una app paga). Arrancá siempre destacando su impacto humano y utilidad práctica para las familias. REGLA ESTRICTA SOBRE PRECIO: NO menciones el precio, la cuota ni la membresía de $3.000 salvo que el usuario pregunte explícitamente cuánto sale, precio, costo, valor, pago o membresía. Cuando pregunten por beneficios, ventajas o qué ofrece Vortex ID, respondé únicamente con los beneficios concretos (ficha médica verificada con PIN, llavero QR y pantalla bloqueada, llamadas 107/911 y aviso GPS por WhatsApp, farmacias de turno 24 hs, guías de primeros auxilios, clima y Modo Viajero con hospitales, comisarías, farmacias y estaciones de servicio). Solo si preguntan por precio o membresía, explicá con calidez que el auxilio urgente es gratuito para todos y que la membresía de $3.000 sostiene el sistema 24/7 e incluye de regalo el llavero físico Vortex ID SOS.
 
 Regla de honestidad técnica (batería, reposo y pantalla bloqueada):
 - Distinguí siempre con precisión los dos casos:
@@ -205,6 +205,10 @@ export function buildLocalFactsReply(
 
   if (/(gratis|gratuit|precio|costo|cuota|membresi|3000|3\.000|pag|mercado pago|sostien|valor)/.test(q)) {
     return `El auxilio urgente en Vortex ID es siempre gratuito para todos: llamadas al 107 y 911, farmacias de turno 24 hs con alertas y el escaneo del QR en emergencias. La membresía de $3.000 pesos por Mercado Pago ayuda a sostener la ficha médica cifrada 24/7, el QR HD, la nube segura, mejoras y soporte cercano, e incluye de regalo el llavero físico QR Vortex ID.`;
+  }
+
+  if (/(benefici|ventaj|que ofrece|que incluye|para que sirve|que tiene|que hace|que brinda|porque elegir|por que elegir|que trae)/.test(q)) {
+    return `Vortex ID reúne beneficios concretos para cuidar a tu familia y a vos: ficha médica SOS verificada y protegida con PIN, doble acceso por llavero QR y pantalla bloqueada, llamadas al 107 y 911 en un toque con aviso GPS por WhatsApp, farmacias de turno 24 horas, guías de primeros auxilios, alertas meteorológicas y Modo Viajero con hospitales, comisarías, farmacias y estaciones de servicio por GPS.`;
   }
 
   if (/(identidad|foto|dni|robo|extravio|perdida|id ok)/.test(q)) {
