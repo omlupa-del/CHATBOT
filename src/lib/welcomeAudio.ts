@@ -10,13 +10,12 @@ const VEGA_INSTANT_GREETINGS: Record<ContextualGreeting["timeGreeting"], string>
   "Buenas noches": vegaNoche,
 };
 
-// Returns Vega's pre-rendered, Vite content-hashed studio MP3 URL for instant (<80ms),
-// zero-quota playback on normal days. Returns null on special holidays so live TTS
-// speaks the personalized occasion greeting.
+// Always returns Vega's pre-rendered, Vite content-hashed studio MP3 URL for instant (<80ms),
+// zero-quota, fixed-voice playback every day of the year (including holidays such as Dec 31 / Jan 1)
+// so live TTS slowness or quota limits can never delay or change the welcome voice.
 export function getInstantWelcomeAudioUrl(
   _persona: PersonaId,
   greeting: ContextualGreeting
 ): string | null {
-  if (greeting.occasion) return null;
   return VEGA_INSTANT_GREETINGS[greeting.timeGreeting] ?? null;
 }

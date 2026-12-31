@@ -595,18 +595,21 @@ export default function App() {
     if (liveActiveRef.current) return;
     const activePersona = personaRef.current;
     const contextual = buildContextualGreeting(activePersona);
+    const instantUrl = getInstantWelcomeAudioUrl(activePersona, contextual);
+    const spokenText = instantUrl
+      ? `¡${contextual.timeGreeting}! ${PRESENTERS[activePersona].greetingText}`
+      : contextual.fullText;
 
     const assistantMsg: ChatMessage = {
       id: makeId(),
       role: "assistant",
       persona: activePersona,
-      text: contextual.fullText,
+      text: spokenText,
       via: "voice",
       timestamp: nowLabel(),
     };
     setMessages((prev) => [...prev, assistantMsg]);
-    const instantUrl = getInstantWelcomeAudioUrl(activePersona, contextual);
-    await speakText(contextual.fullText, activePersona, undefined, instantUrl);
+    await speakText(spokenText, activePersona, undefined, instantUrl);
   }, [speakText]);
 
   // Solo presenter mode: Vega stays active for a consistent, trustworthy voice identity
@@ -986,19 +989,22 @@ export default function App() {
       // Start hands-free listening only AFTER Vega finishes her opening greeting,
       // so mobile OS audio-focus switching never ducks or clips "¡Buenos días!".
       const contextual = buildContextualGreeting(soloId);
+      const instantUrl = getInstantWelcomeAudioUrl(soloId, contextual);
+      const spokenText = instantUrl
+        ? `¡${contextual.timeGreeting}! ${PRESENTERS[soloId].greetingText}`
+        : contextual.fullText;
       const assistantMsg: ChatMessage = {
         id: makeId(),
         role: "assistant",
         persona: soloId,
-        text: contextual.fullText,
+        text: spokenText,
         via: "voice",
         timestamp: nowLabel(),
       };
       setMessages((prev) => [...prev, assistantMsg]);
 
-      const instantUrl = getInstantWelcomeAudioUrl(soloId, contextual);
       await speakText(
-        contextual.fullText,
+        spokenText,
         soloId,
         () => {
           browserRestartTimerRef.current = window.setTimeout(() => {
