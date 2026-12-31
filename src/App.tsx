@@ -487,7 +487,7 @@ export default function App() {
         );
       if (isRepeatRequest && messagesRef.current.some((m) => m.role === "assistant")) {
         const topicMatchGroups = [
-          /(tormenta|viento|lluvia|pronostico|clima|meteo|alerta|punta alta|viaj|comisar|hospital|gps|farmacia)/,
+          /(tormenta|viento|lluvia|pronostico|clima|meteo|alerta|punta alta|viaj|comisar|hospital|gps|farmacia|estacion|combustible|nafta|gasoil)/,
           /(gratis|gratuit|precio|costo|cuota|membresi|3000|3\.000|mercado pago)/,
           /(identidad|foto|dni|robo|extravio)/,
           /(validez|verificad|sangre|sanguineo|donante|incucai)/,

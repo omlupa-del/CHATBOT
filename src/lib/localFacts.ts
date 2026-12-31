@@ -16,7 +16,7 @@ export function buildClientLocalFactsReply(
     .replace(/[\u0300-\u036f]/g, "");
 
   const hasSpanishMarkers =
-    /\b(gracias|hola|buen|buenos|buenas|como|que|para|sobre|donde|cuando|llavero|pantalla|ficha|asistencia|emergencia|bateria|pin|medica|reposo|bloqueo|bloqueado|clave|viaje|auxilio|donante|sangre|grupo|dni|foto|cuota|gratis|precio|costo|farmacia|hospital|comisaria|rcp|heimlich|herida|convulsion)\b/.test(
+    /\b(gracias|hola|buen|buenos|buenas|como|que|para|sobre|donde|cuando|llavero|pantalla|ficha|asistencia|emergencia|bateria|pin|medica|reposo|bloqueo|bloqueado|clave|viaje|auxilio|donante|sangre|grupo|dni|foto|cuota|gratis|precio|costo|farmacia|hospital|comisaria|estacion|estaciones|combustible|nafta|rcp|heimlich|herida|convulsion)\b/.test(
       q
     );
 
@@ -87,8 +87,8 @@ export function buildClientLocalFactsReply(
     return `Tu ficha médica está cifrada y protegida con una clave PIN personal de al menos cuatro caracteres. Solo vos podés cargar, confirmar o actualizar tus datos médicos, alergias, medicación y contactos sin necesidad de cambiar tu llavero físico.`;
   }
 
-  if (/(tormenta|viento|lluvia|pronostico|clima|meteo|alerta|punta alta|viaj|comisar|hospital|ruta|ubicacion|gps|farmacia)/.test(q)) {
-    return `Las alertas meteorológicas y el clima están en dos módulos de Vortex ID: primero en Punta Alta, antes de activar el Modo Viajero, para cuidar tu día a día en la ciudad; y también dentro del Modo Viajero, donde te acompañan según tu ubicación GPS junto con hospitales, comisarías y farmacias más cercanos.`;
+  if (/(tormenta|viento|lluvia|pronostico|clima|meteo|alerta|punta alta|viaj|comisar|hospital|ruta|ubicacion|gps|farmacia|estacion|combustible|nafta|gasoil)/.test(q)) {
+    return `Las alertas meteorológicas y el clima están en dos módulos de Vortex ID: primero en Punta Alta, antes de activar el Modo Viajero, para cuidar tu día a día en la ciudad; y también dentro del Modo Viajero, donde te acompañan según tu ubicación GPS junto con hospitales, comisarías, farmacias y estaciones de servicio más cercanos.`;
   }
 
   if (/(primeros auxilios|rcp|heimlich|atragant|herida|convulsion)/.test(q)) {

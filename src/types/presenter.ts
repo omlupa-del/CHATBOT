@@ -45,7 +45,7 @@ export const PRESENTERS: Record<PersonaId, PresenterMeta> = {
     roleLabel: "Persona virtual",
     shortDesc: "Asesora cercana para explicar la membresía, la app y tu llavero QR.",
     greetingText:
-      "Soy Vega, de Vortex ID. Hay momentos en la vida en los que cada segundo importa y no poder hablar puede cambiarlo todo. Por eso nació Vortex ID: un Sistema de Asistencia Médica diseñado para cuidar lo que más querés, reuniendo en tu llavero QR y tu pantalla bloqueada tu ficha médica verificada y protegida con PIN, farmacias de turno y acompañamiento estés donde estés. Un escaneo puede salvar una vida. ¿Qué te gustaría saber?",
+      "Soy Vega, de Vortex ID. Hay momentos en la vida en los que cada segundo importa y no poder hablar puede cambiarlo todo. Por eso nació Vortex ID: un Sistema de Asistencia Médica diseñado para cuidar lo que más querés, a tu familia y a vos — grandes, chicos y quienes más te necesitan —, reuniendo en tu llavero QR y tu pantalla bloqueada tu ficha médica verificada y protegida con PIN, farmacias de turno y acompañamiento estés donde estés. Un escaneo puede salvar una vida. ¿Querés preguntarme algo o tocar las tarjetas para descubrir cómo te protegemos?",
   },
   atlas: {
     id: "atlas",
@@ -114,7 +114,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: "¿Dónde aparecen las alertas meteorológicas y qué ofrece el Modo Viajero?",
-    a: "El clima y las alertas meteorológicas están en dos módulos: en la pantalla principal de Punta Alta (antes de activar el Modo Viajero) para tu cuidado diario en la ciudad, y dentro del Modo Viajero cuando salís de viaje, donde además te muestra hospitales, comisarías y farmacias cercanos según tu ubicación.",
+    a: "El clima y las alertas meteorológicas están en dos módulos: en la pantalla principal de Punta Alta (antes de activar el Modo Viajero) para tu cuidado diario en la ciudad, y dentro del Modo Viajero cuando salís de viaje, donde además te muestra hospitales, comisarías, farmacias y estaciones de servicio cercanos según tu ubicación.",
   },
   {
     q: "¿Qué guías de Primeros Auxilios incluye el Sistema de Asistencia Médica?",

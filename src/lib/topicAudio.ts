@@ -35,7 +35,7 @@ const TOPIC_ENTRIES: Array<InstantTopicReply & { matchQuestion: string }> = [
     id: "clima",
     matchQuestion:
       "¿Cómo funcionan el clima y las alertas meteorológicas en Punta Alta y en el Modo Viajero?",
-    text: "El clima y las alertas meteorológicas están en dos lugares: primero en la pantalla local de Punta Alta, incluso antes de activar el Modo Viajero, para cuidarte cada día; y dentro del Modo Viajero, te acompañan según tu ubicación GPS junto con los hospitales, comisarías y farmacias de turno más cercanos.",
+    text: "El clima y las alertas meteorológicas están en dos lugares: primero en la pantalla local de Punta Alta, incluso antes de activar el Modo Viajero, para cuidarte cada día; y dentro del Modo Viajero, te acompañan según tu ubicación GPS junto con los hospitales, comisarías, farmacias de turno y estaciones de servicio más cercanos.",
     audioUrl: topicClima,
   },
 ];
