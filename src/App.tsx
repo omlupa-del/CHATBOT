@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PresenterStage } from "./components/PresenterStage";
 import { OfflineIndicator } from "./components/OfflineIndicator";
 import { WelcomeChooser } from "./components/WelcomeChooser";
+import { NewYear2027Badge } from "./components/NewYear2027Badge";
 import {
   PRESENTERS,
   type ChatMessage,
@@ -1152,6 +1153,7 @@ export default function App() {
           audioEngineRef={audioEngineRef}
         />
         <OfflineIndicator />
+        <NewYear2027Badge />
         {showWelcomeChooser && (
           <WelcomeChooser
             onChooseAssistant={handleChooseAssistant}
@@ -1194,6 +1196,7 @@ export default function App() {
           audioEngineRef={audioEngineRef}
         />
         <OfflineIndicator />
+        <NewYear2027Badge />
       </div>
     );
   }
@@ -1271,6 +1274,7 @@ export default function App() {
         </div>
       </footer>
       <OfflineIndicator />
+      <NewYear2027Badge />
       {showWelcomeChooser && (
         <WelcomeChooser
           onChooseAssistant={handleChooseAssistant}

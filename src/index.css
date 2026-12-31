@@ -360,6 +360,85 @@
   will-change: transform;
 }
 
+/* Festive pure-CSS 3D "2027" badge (compositor-only, zero extra network cost) */
+@keyframes ny2027-float-3d {
+  0%, 100% {
+    transform: perspective(600px) rotateX(10deg) rotateY(-14deg) translateY(0px) scale(1);
+  }
+  50% {
+    transform: perspective(600px) rotateX(-8deg) rotateY(14deg) translateY(-4px) scale(1.04);
+  }
+}
+
+@keyframes ny2027-digit-blink {
+  0%, 100% {
+    opacity: 0.9;
+    transform: translateY(0px) scale(1);
+    filter: brightness(1) drop-shadow(0 0 6px rgba(250, 204, 21, 0.55));
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2.5px) scale(1.08);
+    filter: brightness(1.38) drop-shadow(0 0 14px rgba(255, 255, 255, 0.85)) drop-shadow(0 0 24px rgba(250, 204, 21, 0.85));
+  }
+  60% {
+    opacity: 0.72;
+    transform: translateY(0.5px) scale(0.98);
+    filter: brightness(0.92) drop-shadow(0 0 4px rgba(34, 211, 238, 0.4));
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(-1.5px) scale(1.05);
+    filter: brightness(1.28) drop-shadow(0 0 14px rgba(244, 63, 94, 0.82)) drop-shadow(0 0 22px rgba(34, 211, 238, 0.78));
+  }
+}
+
+@keyframes ny2027-border-glow {
+  0%, 100% {
+    border-color: rgba(250, 204, 21, 0.85);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 22px rgba(250, 204, 21, 0.5), 0 0 42px rgba(34, 211, 238, 0.35);
+  }
+  33% {
+    border-color: rgba(34, 211, 238, 0.92);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 24px rgba(34, 211, 238, 0.6), 0 0 44px rgba(232, 121, 249, 0.4);
+  }
+  66% {
+    border-color: rgba(244, 63, 94, 0.92);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 24px rgba(244, 63, 94, 0.6), 0 0 44px rgba(250, 204, 21, 0.4);
+  }
+}
+
+@keyframes ny2027-sparkle {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(0.45) rotate(0deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.45) rotate(45deg);
+  }
+  70% {
+    opacity: 0.6;
+    transform: scale(0.9) rotate(90deg);
+  }
+}
+
+.ny2027-stage {
+  animation: ny2027-float-3d 3.4s ease-in-out infinite, ny2027-border-glow 2.4s ease-in-out infinite;
+  transform-style: preserve-3d;
+  will-change: transform, box-shadow, border-color;
+}
+
+.ny2027-digit {
+  animation: ny2027-digit-blink 1.65s ease-in-out infinite;
+  will-change: transform, opacity, filter;
+}
+
+.ny2027-sparkle {
+  animation: ny2027-sparkle 1.35s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -386,7 +465,10 @@
   .logo-glow-pulse,
   .logo-sheen,
   .card-invite-sweep,
-  .card-eq-bar {
+  .card-eq-bar,
+  .ny2027-stage,
+  .ny2027-digit,
+  .ny2027-sparkle {
     animation: none;
   }
   .spatial-card-3d {
