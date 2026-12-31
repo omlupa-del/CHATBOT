@@ -76,6 +76,8 @@ export class VoiceAudioEngine {
   private pinnedBrowserVoiceUri: Partial<Record<"vega" | "atlas", string>> = {};
   private audioBufferCache = new Map<string, AudioBuffer>();
   private lastPlaybackEndedAt = 0;
+  private activeHtmlAudio: HTMLAudioElement | null = null;
+  private htmlAudioPlaying = false;
 
   private ensurePlaybackContext(): AudioContext {
     if (!this.playbackCtx || this.playbackCtx.state === "closed") {
@@ -138,12 +140,15 @@ export class VoiceAudioEngine {
     if (this.gainNode && this.playbackCtx) {
       this.gainNode.gain.setTargetAtTime(muted ? 0 : 1, this.playbackCtx.currentTime, 0.02);
     }
+    if (this.activeHtmlAudio) {
+      this.activeHtmlAudio.muted = muted;
+    }
   }
 
   public getAmplitude(): { level: number; mouthOpen: number; bars: number[] } {
-    if (this.browserSpeaking) {
+    if (this.browserSpeaking || this.htmlAudioPlaying) {
       const t = performance.now() * 0.001;
-      // Decay word boundary pulse for natural syllable opening/closing during browser TTS
+      // Decay word boundary pulse for natural syllable opening/closing during fallback playback
       this.browserWordPulse *= 0.86;
       const syllable = 0.5 + 0.5 * Math.sin(t * 11.5);
       const envelope = Math.min(1, Math.max(0.18, syllable * 0.65 + this.browserWordPulse * 0.55));
@@ -188,7 +193,7 @@ export class VoiceAudioEngine {
   }
 
   public hasActiveAudio(): boolean {
-    return this.activeSources.size > 0 || this.browserSpeaking;
+    return this.activeSources.size > 0 || this.browserSpeaking || this.htmlAudioPlaying;
   }
 
   public setOnAllEnded(cb: (() => void) | null) {
@@ -289,27 +294,77 @@ export class VoiceAudioEngine {
     }
   }
 
-  // Play a bundled MP3/WAV asset URL through Web Audio analyser for instant lip-sync (<80ms)
+  // Play a bundled MP3/WAV asset URL through Web Audio analyser for instant lip-sync (<80ms),
+  // falling back to native HTML <audio> with the exact same studio MP3 if Web Audio stays suspended on mobile
   public async playAudioUrl(url: string, onEnd?: () => void): Promise<boolean> {
     this.stopSpeechPlayback();
     const myReqId = this.playbackReqId;
+
+    const tryHtmlAudio = async (): Promise<boolean> => {
+      if (myReqId !== this.playbackReqId || typeof Audio === "undefined") return false;
+      try {
+        const audioEl = new Audio(url);
+        audioEl.preload = "auto";
+        audioEl.muted = this.muted;
+        this.activeHtmlAudio = audioEl;
+
+        let completed = false;
+        const finish = () => {
+          if (completed) return;
+          completed = true;
+          this.htmlAudioPlaying = false;
+          if (this.activeHtmlAudio === audioEl) {
+            this.activeHtmlAudio = null;
+          }
+          this.lastPlaybackEndedAt = Date.now();
+          if (this.wavSafetyTimer !== null) {
+            window.clearTimeout(this.wavSafetyTimer);
+            this.wavSafetyTimer = null;
+          }
+          if (myReqId !== this.playbackReqId) return;
+          if (onEnd) onEnd();
+          if (this.activeSources.size === 0 && !this.browserSpeaking && this.onEndedCallback) {
+            this.onEndedCallback();
+          }
+        };
+
+        audioEl.onended = finish;
+        audioEl.onerror = finish;
+        await audioEl.play();
+        if (myReqId !== this.playbackReqId) {
+          audioEl.pause();
+          return false;
+        }
+        this.htmlAudioPlaying = true;
+        const estMs = Number.isFinite(audioEl.duration) && audioEl.duration > 0
+          ? Math.ceil((audioEl.duration + 1.5) * 1000)
+          : 45000;
+        this.wavSafetyTimer = window.setTimeout(finish, estMs);
+        return true;
+      } catch {
+        this.htmlAudioPlaying = false;
+        this.activeHtmlAudio = null;
+        return false;
+      }
+    };
+
     try {
       const ctx = this.ensurePlaybackContext();
-      if (!this.analyser) return false;
+      if (!this.analyser) return await tryHtmlAudio();
 
       if (ctx.state === "suspended") {
         await Promise.race([
           ctx.resume().catch(() => {}),
-          new Promise((resolve) => window.setTimeout(resolve, 400)),
+          new Promise((resolve) => window.setTimeout(resolve, 900)),
         ]);
       }
       if (myReqId !== this.playbackReqId) return false;
-      if (ctx.state !== "running") return false;
+      if (ctx.state !== "running") return await tryHtmlAudio();
 
       let decoded = this.audioBufferCache.get(url);
       if (!decoded) {
         const res = await fetch(url);
-        if (!res.ok) return false;
+        if (!res.ok) return await tryHtmlAudio();
         const arrBuf = await res.arrayBuffer();
         if (myReqId !== this.playbackReqId) return false;
         decoded = await ctx.decodeAudioData(arrBuf);
@@ -354,7 +409,7 @@ export class VoiceAudioEngine {
       );
       return true;
     } catch {
-      return false;
+      return await tryHtmlAudio();
     }
   }
 
@@ -786,6 +841,18 @@ export class VoiceAudioEngine {
       }
     }
     this.activeSources.clear();
+    if (this.activeHtmlAudio) {
+      try {
+        this.activeHtmlAudio.onended = null;
+        this.activeHtmlAudio.onerror = null;
+        this.activeHtmlAudio.pause();
+        this.activeHtmlAudio.currentTime = 0;
+      } catch {
+        // Already stopped
+      }
+      this.activeHtmlAudio = null;
+    }
+    this.htmlAudioPlaying = false;
     this.browserSpeaking = false;
     this.browserWordPulse = 0;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {

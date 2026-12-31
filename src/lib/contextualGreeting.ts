@@ -194,9 +194,7 @@ export function buildContextualGreeting(
   const ctx = getLocalDateContext(date);
   const timeGreeting = getTimeGreeting(ctx.hour);
   const occasion = getSpecialOccasion(ctx);
-  const openingPhrase = occasion
-    ? `¡${timeGreeting}! ${occasion.spokenLine}`
-    : `¡${timeGreeting}!`;
+  const openingPhrase = `¡${timeGreeting}!`;
   const fullText = `${openingPhrase} ${PRESENTERS[persona].greetingText}`;
 
   return {

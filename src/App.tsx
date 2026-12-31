@@ -309,7 +309,8 @@ export default function App() {
         }
       };
 
-      // Instant bundled studio MP3 path for welcome greetings (<80ms, zero quota spent!)
+      // Instant bundled studio MP3 path for welcome greetings, side buttons, and farewell
+      // (<80ms, zero quota spent, locked fixed voice every day of the year).
       if (instantAudioUrl) {
         const ok = await audioEngineRef.current?.playAudioUrl(instantAudioUrl, finishSpeaking);
         if (reqId !== speechReqIdRef.current) return;
@@ -317,6 +318,9 @@ export default function App() {
           setVoiceState("speaking");
           return;
         }
+        // Keep Vega's voice strictly locked to the fixed MP3 instead of switching voices.
+        finishSpeaking();
+        return;
       }
 
       const fullTrimmed = text.trim();
@@ -455,8 +459,8 @@ export default function App() {
       const contextual = buildContextualGreeting(activePersona);
       const localDateContext = {
         timeGreeting: contextual.timeGreeting,
-        occasionTitle: contextual.occasion?.title ?? "",
-        occasionLine: contextual.occasion?.spokenLine ?? "",
+        occasionTitle: "",
+        occasionLine: "",
       };
 
       const deliverReply = async (replyText: string) => {
@@ -858,10 +862,6 @@ export default function App() {
         persona: personaRef.current,
         timeGreeting: contextual.timeGreeting,
       });
-      if (contextual.occasion) {
-        params.set("occasionTitle", contextual.occasion.title);
-        params.set("occasionLine", contextual.occasion.spokenLine);
-      }
       const wsUrl = `${protocol}//${window.location.host}/api/live?${params.toString()}`;
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;

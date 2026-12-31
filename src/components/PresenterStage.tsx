@@ -1049,11 +1049,9 @@ export function PresenterStage({
             <div className="transcript-scroll max-h-[360px] flex-1 space-y-4 overflow-y-auto px-5 py-4 lg:max-h-[420px]">
               {messages.length === 0 && !liveInputDraft && !liveOutputDraft ? (
                 <div className="flex h-full min-h-[160px] flex-col justify-center gap-2 py-4">
-                  {contextualGreeting.occasion && (
-                    <p className="text-xs font-medium tracking-wide text-[#38BDF8]">
-                      {contextualGreeting.occasion.title} · {contextualGreeting.timeGreeting}
-                    </p>
-                  )}
+                  <p className="text-xs font-medium tracking-wide text-[#38BDF8]">
+                    {contextualGreeting.timeGreeting} · {currentPresenter.name}
+                  </p>
                   <p className="text-sm font-medium leading-relaxed text-[#F1F5F9]">
                     {contextualGreeting.fullText}
                   </p>
