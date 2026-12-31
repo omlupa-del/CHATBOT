@@ -45,7 +45,7 @@ export const PRESENTERS: Record<PersonaId, PresenterMeta> = {
     roleLabel: "Persona virtual",
     shortDesc: "Asesora cercana para explicar la membresía, la app y tu llavero QR.",
     greetingText:
-      "Soy Vega, de Vortex ID. Hay momentos en la vida en los que cada segundo importa y no poder hablar puede cambiarlo todo. Por eso nació Vortex ID: un Sistema de Asistencia Médica diseñado para cuidar lo que más querés, a tu familia y a vos — grandes, chicos y quienes más te necesitan —, reuniendo en tu llavero QR y tu pantalla bloqueada tu ficha médica verificada y protegida con PIN, farmacias de turno y acompañamiento estés donde estés. Un escaneo puede salvar una vida. ¿Querés preguntarme algo o tocar las tarjetas para descubrir cómo te protegemos?",
+      "Soy Vega, de Vortex ID. Hay momentos en la vida en los que cada segundo importa y no poder hablar puede cambiarlo todo. Por eso nació Vortex ID: un Sistema de Asistencia Médica diseñado para cuidar lo que más querés, a tu familia y a vos — grandes, chicos y quienes más te necesitan —, reuniendo en tu llavero QR y tu pantalla bloqueada tu ficha médica verificada y protegida con PIN, farmacias de turno y acompañamiento estés donde estés. Un escaneo puede salvar una vida. ¿Querés preguntarme algo o tocar los botones que ves a mi lado para descubrir cómo te protegemos?",
   },
   atlas: {
     id: "atlas",

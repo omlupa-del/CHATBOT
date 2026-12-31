@@ -1,7 +1,7 @@
 import vegaDespedidaUrl from "../assets/audio/vega-despedida.mp3";
 
 export const VEGA_FAREWELL_REPLY = {
-  text: "¡Muchas gracias a vos! Fue un gusto acompañarte con Vortex ID. Quedo aquí en descanso; cuando necesites otra consulta, tocá el micrófono o cualquiera de las tarjetas. ¡Que estés muy bien!",
+  text: "¡Muchas gracias a vos! Fue un gusto acompañarte con Vortex ID. Quedo aquí en descanso; cuando necesites otra consulta, tocá el micrófono o cualquiera de los botones a mi lado. ¡Que estés muy bien!",
   audioUrl: vegaDespedidaUrl,
 } as const;
 

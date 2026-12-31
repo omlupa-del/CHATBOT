@@ -746,7 +746,7 @@ export function PresenterStage({
             </form>
 
             <p className="text-center text-[11px] text-[#94A3B8]">
-              Tocá cualquier tarjeta o hablá con Vega para conocer Vortex ID
+              Tocá los botones junto a Vega o hablale para conocer Vortex ID
             </p>
 
             <div className="flex items-center gap-2">
@@ -908,7 +908,7 @@ export function PresenterStage({
             {/* Primary Voice Controls */}
             <div className="flex flex-col gap-2.5 border-t border-[#1E2E47] bg-[#0B1424] p-4">
               <p className="text-center text-xs text-[#94A3B8]">
-                Tocá las tarjetas junto a <span className="font-medium text-[#E2E8F0]">Vega</span> o
+                Tocá los botones junto a <span className="font-medium text-[#E2E8F0]">Vega</span> o
                 hablá en vivo para resolver cualquier duda
               </p>
 
